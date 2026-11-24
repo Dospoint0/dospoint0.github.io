@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.shots/
+.npm-cache/
+.npm-logs/
+.pw-browsers/
+*.local
+.DS_Store
