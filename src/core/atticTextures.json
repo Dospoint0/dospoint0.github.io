@@ -1,0 +1,75 @@
+{
+  "desk_lamp_arm_01": {
+    "map": "90a20ac5f35eb1e8ef898279.ktx2",
+    "normalMap": "3ad2eb03dd43f51f29f39413.ktx2",
+    "roughnessMap": "971875e3ddb90f35b530ac41.ktx2",
+    "metalnessMap": "971875e3ddb90f35b530ac41.ktx2"
+  },
+  "desk_lamp_arm_01_light": {
+    "map": "90a20ac5f35eb1e8ef898279.ktx2",
+    "normalMap": "3ad2eb03dd43f51f29f39413.ktx2",
+    "roughnessMap": "971875e3ddb90f35b530ac41.ktx2",
+    "metalnessMap": "971875e3ddb90f35b530ac41.ktx2"
+  },
+  "WoodenTable_01.001": {
+    "map": "45e785ab8a422d5dc83e184b.ktx2",
+    "normalMap": "96854cca31b9ae10e87ac526.ktx2",
+    "roughnessMap": "1eeae94aef31d181b8aa238c.ktx2",
+    "metalnessMap": "1eeae94aef31d181b8aa238c.ktx2"
+  },
+  "mantel_clock_01": {
+    "map": "c4fbe9925bd1874b1a3a8c44.ktx2",
+    "normalMap": "35a93ef0dc646616d7339484.ktx2",
+    "roughnessMap": "e8b78e28a4e9c98f9cad99c8.ktx2",
+    "metalnessMap": "e8b78e28a4e9c98f9cad99c8.ktx2"
+  },
+  "mantel_clock_01_glass": {
+    "map": "d58a7d5fa8da76d48a9475e4.ktx2",
+    "normalMap": "35a93ef0dc646616d7339484.ktx2",
+    "roughnessMap": "83387652bf287431604a8e89.ktx2",
+    "metalnessMap": "83387652bf287431604a8e89.ktx2"
+  },
+  "classic_laptop.001": {
+    "map": "6710bdd019b217b10867b1a9.ktx2",
+    "normalMap": "c6732550e7173db15577d2d6.ktx2",
+    "roughnessMap": "97053b99ad5aa00c699bf2dd.ktx2",
+    "metalnessMap": "97053b99ad5aa00c699bf2dd.ktx2"
+  },
+  "classic_laptop_screen": {},
+  "classic_laptop_screen.001": {},
+  "binder_notebook": {
+    "map": "05d51de4e8a711027287b3c3.ktx2",
+    "normalMap": "15857f087cfb8506b800ad68.ktx2",
+    "roughnessMap": "97b33da645979d5f02fe6a94.ktx2",
+    "metalnessMap": "97b33da645979d5f02fe6a94.ktx2"
+  },
+  "fancy_picture_frame_01": {
+    "map": "37a8fa8fb83522e6fd986007.ktx2",
+    "normalMap": "2c2978b7c6485f04d9604258.ktx2",
+    "roughnessMap": "724882abadfc12d3f66afa9e.ktx2",
+    "metalnessMap": "724882abadfc12d3f66afa9e.ktx2"
+  },
+  "fancy_picture_frame_01_canvas": {
+    "map": "3cfcb91a0c4cfeaf7875d297.ktx2",
+    "normalMap": "f36640d4b17b8b804a178341.ktx2",
+    "roughnessMap": "45f2db5c0ab1bdec97acd029.ktx2",
+    "metalnessMap": "45f2db5c0ab1bdec97acd029.ktx2"
+  },
+  "vintage_radio_transceiver": {
+    "map": "edea0ee653a5a08afa7ec3f0.ktx2",
+    "normalMap": "57e9777304733f92ed40bae6.ktx2",
+    "roughnessMap": "04d6b54d05497ef32a485ec5.ktx2",
+    "metalnessMap": "04d6b54d05497ef32a485ec5.ktx2"
+  },
+  "vintage_radio_transceiver_accessories": {
+    "map": "264c1a166f6045c7f107e478.ktx2",
+    "normalMap": "7e97373a0bcbecb351583c30.ktx2",
+    "roughnessMap": "faf1fc6542bef66b1f49749c.ktx2",
+    "metalnessMap": "faf1fc6542bef66b1f49749c.ktx2"
+  },
+  "Material.001": {
+    "normalMap": "0cb0c4f74ce16f350825dbe5.ktx2",
+    "roughnessMap": "6926ca1fefc835e3662295d5.ktx2",
+    "metalnessMap": "6926ca1fefc835e3662295d5.ktx2"
+  }
+}

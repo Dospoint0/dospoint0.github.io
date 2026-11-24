@@ -1,286 +1,61 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#080a09" />
-    <title>The Attic — Dospoint</title>
-    <meta
-      name="description"
-      content="An interactive 3D attic portfolio. Explore the framed painting, the old terminal, the mantel clock, the radio and the notebook."
-    />
-    <meta property="og:title" content="The Attic — Dospoint" />
-    <meta
-      property="og:description"
-      content="An interactive 3D attic portfolio built with Three.js. Walk up to the desk and open something."
-    />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23080a09'/%3E%3Cpath d='M14 46 32 16l18 30-18-8z' fill='%23d7e36b'/%3E%3C/svg%3E"
-    />
-    <link rel="preload" href="%BASE_URL%fonts/RubikWetPaint-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#12100c" />
+    <meta name="description" content="Explore Naif Lohani’s interactive attic portfolio." />
+    <link rel="icon" href="data:," />
+    <title>The Attic — Naif Lohani</title>
   </head>
   <body>
-    <a class="skip-link" href="#scene-shell">Skip to the 3D room</a>
-
-    <div id="app" class="app" data-app>
-      <div id="scene-shell" class="scene-shell" tabindex="-1">
-        <canvas id="scene-canvas" class="scene-canvas" aria-label="Interactive 3D attic scene. Use Tab to move through the objects, or click them."></canvas>
-        <div id="keyboard-proxies" class="keyboard-proxies" role="group" aria-label="Interactive objects in the attic"></div>
-        <div class="scene-grain" aria-hidden="true"></div>
-        <div class="scene-vignette" aria-hidden="true"></div>
+    <main id="app">
+      <div id="scene-shell">
+        <canvas
+          id="room"
+          aria-label="The attic worktable. Select an object or use the object index."
+        ></canvas>
+        <header>
+          <h1>The Attic<span>Naif Lohani / Portfolio</span></h1>
+          <button id="index" aria-haspopup="dialog" aria-controls="directory" aria-expanded="false">
+            Object index
+          </button>
+        </header>
+        <nav id="markers" aria-label="Objects in the attic"></nav>
+        <div id="display" hidden></div>
+        <footer>
+          <span id="caption" role="status">Opening the attic…</span
+          ><span id="notebook-pages" hidden
+            ><button id="previous-page">Previous page</button> <button id="next-page">Next page</button></span
+          ><button id="read-note" hidden>Read full résumé</button
+          ><button id="home" hidden>Back to room</button>
+        </footer>
       </div>
-
-      <header class="site-header">
-        <a class="brand" href="./" aria-label="The Attic, home">
-          <span class="brand-mark" aria-hidden="true"></span>
-          <span class="brand-copy">
-            <span class="brand-title">THE ATTIC</span>
-            <span class="brand-tag">a room of small things</span>
-          </span>
-        </a>
-        <div class="header-actions">
-          <button
-            id="mute-button"
-            class="sound-button"
-            type="button"
-            aria-pressed="false"
-            aria-label="Mute sound"
-          >
-            <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span id="mute-label" class="sound-label">Sound on</span>
-          </button>
-          <button
-            id="menu-button"
-            class="menu-button"
-            type="button"
-            aria-expanded="false"
-            aria-controls="menu-panel"
-            aria-label="Open menu"
-          >
-            <span class="menu-button-label">Menu</span>
-            <span class="menu-button-icon" aria-hidden="true"><i></i><i></i></span>
-          </button>
+      <dialog id="directory" aria-labelledby="index-title">
+        <div class="heading">
+          <h2 id="index-title">Object index</h2>
+          <button data-close aria-label="Close index">Close</button>
         </div>
-      </header>
-
-      <div id="hud" class="hud">
-        <span id="hud-status" class="sr-only" role="status" aria-live="polite"></span>
-        <div id="hud-keyboard" class="hud-chip hud-keyboard" role="status" hidden></div>
-        <div id="hud-touch" class="hud-chip hud-touch" role="status" hidden></div>
-        <div id="hud-cancel" class="hud-chip hud-cancel" hidden></div>
-        <button id="hud-back" class="hud-button hud-back" type="button" hidden>Back to the room</button>
-        <a id="hud-github" class="hud-button hud-github" href="https://github.com/Dospoint0" target="_blank" rel="noopener noreferrer" hidden></a>
-        <button id="hud-retry" class="hud-button hud-retry" type="button" hidden>Retry GitHub feed</button>
-        <p id="hud-toast" class="hud-toast" role="status" aria-live="polite" hidden></p>
-      </div>
-
-      <aside
-        id="menu-panel"
-        class="menu-panel"
-        aria-label="Site menu"
-        aria-hidden="true"
-        hidden
+        <nav id="list" aria-label="Select an object"></nav>
+        <label class="volume">Volume <input id="volume" type="range" min="0" max="1" step=".01" /></label>
+        <div class="links">
+          <a href="https://foundry.naiflohani.com/">Foundry</a
+          ><a href="https://github.com/Dospoint0">GitHub</a
+          ><a href="https://www.linkedin.com/in/naif-lohani-201076259">LinkedIn</a
+          ><a href="https://dospoint0.github.io/scheduler/">Scheduler</a>
+        </div>
+      </dialog>
+      <dialog id="note" aria-label="Full résumé">
+        <button data-close autofocus>Close résumé</button>
+        <article id="resume-transcript"></article>
+      </dialog>
+      <noscript
+        >Explore <a href="https://foundry.naiflohani.com/">Foundry</a>,
+        <a href="https://github.com/Dospoint0">GitHub</a>,
+        <a href="https://www.linkedin.com/in/naif-lohani-201076259">LinkedIn</a> or the
+        <a href="https://dospoint0.github.io/scheduler/">scheduler</a>.</noscript
       >
-        <div class="menu-head">
-          <p class="menu-eyebrow">Index</p>
-          <h2 class="menu-title">Things on the desk</h2>
-          <button class="menu-close" type="button" data-menu-close aria-label="Close menu">
-            <span aria-hidden="true">×</span>
-          </button>
-        </div>
-        <nav class="menu-nav" aria-label="Pages">
-          <ul data-menu-list></ul>
-        </nav>
-        <div class="menu-foot">
-          <p>Every object is a door. Use <kbd>Tab</kbd> to move, <kbd>Enter</kbd> to open.</p>
-          <div class="menu-audio">
-            <label for="master-volume">Master volume</label>
-            <input id="master-volume" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="Master volume" />
-            <output id="master-volume-value" for="master-volume">70%</output>
-          </div>
-          <a href="https://github.com/Dospoint0" target="_blank" rel="noopener noreferrer">github.com/Dospoint0 ↗</a>
-        </div>
-      </aside>
-
-      <div id="radio-modal" class="modal radio-modal" hidden>
-        <div class="modal-backdrop">
-          <div
-            class="radio-dialog"
-            data-radio-dialog
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="radio-title"
-          >
-            <h2 id="radio-title" class="sr-only">Contact by radio</h2>
-            <button class="modal-close radio-close" type="button" data-radio-close aria-label="Close the contact radio">×</button>
-            <div class="radio-cabinet">
-              <div class="radio-brand-row">
-                <span class="radio-brand">WAVELENGTH</span>
-                <span class="radio-model">MODEL 1949 · VALVE SET</span>
-              </div>
-              <div class="radio-body">
-                <div class="radio-grille" aria-hidden="true">
-                  <div class="radio-grille-inner"></div>
-                </div>
-                <div class="radio-controls">
-                  <div class="radio-window">
-                    <div class="radio-scale" aria-hidden="true">
-                      <span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span>
-                      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-                    </div>
-                    <div class="needle-track" data-radio-needle aria-hidden="true">
-                      <div class="needle-tick"></div>
-                      <div class="needle-glow"></div>
-                    </div>
-                    <div class="radio-readout">
-                      <span id="radio-frequency" class="radio-frequency">91.4 MHz</span>
-                      <span class="radio-band">FM</span>
-                    </div>
-                    <div class="vu-meter" aria-hidden="true">
-                      <span class="vu-label">VU</span>
-                      <span class="vu-track"><i></i></span>
-                      <span class="vu-label">100</span>
-                    </div>
-                    <p id="radio-status" class="radio-status" role="status" aria-live="polite">Scanning the bands…</p>
-                  </div>
-
-                  <div class="radio-knobs">
-                    <div class="knob-group">
-                      <div
-                        class="radio-knob tuning-knob"
-                        data-radio-dial
-                        role="slider"
-                        aria-label="Tuning dial"
-                        aria-valuemin="88"
-                        aria-valuemax="108"
-                        aria-valuenow="91.4"
-                        aria-valuetext="91.4 MHz"
-                        tabindex="0"
-                      >
-                        <span class="knob-mark" aria-hidden="true"></span>
-                      </div>
-                      <span class="knob-label">TUNE</span>
-                    </div>
-                    <div class="knob-group" aria-hidden="true">
-                      <div class="radio-knob volume-knob"><span class="knob-mark"></span></div>
-                      <span class="knob-label">VOLUME</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="radio-form-wrap">
-                <div class="radio-form-head">
-                  <span class="radio-form-rule"></span>
-                  <p>Send a signal</p>
-                  <span class="radio-form-rule"></span>
-                </div>
-                <form id="radio-form" novalidate>
-                  <fieldset id="radio-fieldset" disabled>
-                    <legend class="sr-only">Send a message</legend>
-                    <div class="form-grid">
-                      <label class="field">
-                        <span>Name</span>
-                        <input id="radio-name" name="name" type="text" autocomplete="name" maxlength="80" aria-describedby="radio-form-error" />
-                      </label>
-                      <label class="field">
-                        <span>Email</span>
-                        <input id="radio-email" name="email" type="email" autocomplete="email" maxlength="140" aria-describedby="radio-form-error" />
-                      </label>
-                    </div>
-                    <label class="field field-message">
-                      <span>Message</span>
-                      <textarea id="radio-message" name="message" rows="4" maxlength="2000" aria-describedby="radio-form-error"></textarea>
-                    </label>
-                    <label class="hp-field" aria-hidden="true">
-                      Website
-                      <input id="radio-gotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off" />
-                    </label>
-                    <p id="radio-form-error" class="form-error" role="alert"></p>
-                    <div class="form-actions">
-                      <button id="radio-submit" class="transmit-button" type="submit" disabled>
-                        <span class="transmit-dot" aria-hidden="true"></span>
-                        Transmit message
-                      </button>
-                      <p class="form-hint">The frequency unlocks the form. Static is part of the ritual.</p>
-                    </div>
-                  </fieldset>
-                  <p id="radio-success" class="radio-success" role="status" hidden></p>
-                </form>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="notebook-modal" class="modal notebook-modal" hidden>
-        <div class="modal-backdrop">
-          <div
-            class="notebook-dialog"
-            data-notebook-dialog
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="notebook-title"
-          >
-            <h2 id="notebook-title" class="sr-only">Résumé</h2>
-            <button class="modal-close notebook-close" type="button" data-notebook-close aria-label="Close the résumé">×</button>
-            <div class="notebook-paper">
-              <div class="paper-holes" aria-hidden="true"></div>
-              <div class="resume-surface" data-resume-surface></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="loading-screen" class="loading-screen" aria-label="Loading the attic">
-        <div class="loading-inner">
-          <p class="loading-eyebrow">THE ATTIC</p>
-          <h1 class="loading-title">Opening the room</h1>
-          <div class="loading-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <span class="loading-bar" data-loading-bar></span>
-          </div>
-          <div class="loading-meta">
-            <span class="loading-percent" data-loading-percent>0%</span>
-            <span class="loading-status" data-loading-status>Waking the lamps</span>
-          </div>
-          <p class="loading-detail" data-loading-detail>models/home.glb</p>
-          <p class="loading-hint">Best with sound on. Move your mouse, or use Tab.</p>
-        </div>
-        <div class="loading-glow" aria-hidden="true"></div>
-      </div>
-    </div>
-
-    <noscript>
-      <style>
-        #loading-screen,
-        #scene-shell,
-        #hud,
-        .site-header {
-          display: none !important;
-        }
-        body {
-          overflow: auto;
-        }
-      </style>
-      <div class="noscript">
-        <h1>The Attic</h1>
-        <p>
-          This is an interactive 3D portfolio. JavaScript is switched off, but here
-          are the doors:
-        </p>
-        <ul>
-          <li><a href="https://www.linkedin.com/in/REPLACE_WITH_YOUR_HANDLE/">LinkedIn</a></li>
-          <li><a href="https://github.com/Dospoint0">GitHub</a></li>
-          <li><a href="https://REPLACE_WITH_YOUR_USERNAME.github.io/REPLACE_WITH_SCHEDULER_REPO/">Schedule</a></li>
-          <li><a href="mailto:REPLACE_WITH_YOUR_EMAIL">Contact</a></li>
-        </ul>
-        <p>Résumé available on request.</p>
-      </div>
-    </noscript>
-
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

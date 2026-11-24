@@ -125,7 +125,7 @@ export class GithubFeed {
         signal,
         headers,
       ),
-      this.fetchJson<GithubEvent[]>(
+      this.fetchJson<Array<{ type: string; repo: { name: string }; created_at: string }>>(
         `${base}/users/${user}/events/public?per_page=${this.config.events}`,
         signal,
         headers,
@@ -136,7 +136,6 @@ export class GithubFeed {
       const reason = this.describeError(profileResult.reason);
       if (cache) {
         const stale: GithubData = { ...cache.data, source: 'stale', error: reason };
-        this.writeCache(stale);
         this.emit(stale);
         return stale;
       }
@@ -155,7 +154,9 @@ export class GithubFeed {
 
     const profile = profileResult.value.data;
     const repos = reposResult.status === 'fulfilled' ? reposResult.value.data : [];
-    const events = eventsResult.status === 'fulfilled' ? eventsResult.value.data : [];
+    const events: GithubEvent[] = eventsResult.status === 'fulfilled'
+      ? eventsResult.value.data.map(({ type, repo, created_at }) => ({ type, repo: repo.name, created_at }))
+      : [];
     const rateRemaining =
       profileResult.value.rateRemaining ??
       (reposResult.status === 'fulfilled' ? reposResult.value.rateRemaining : null) ??
@@ -234,7 +235,7 @@ export class GithubFeed {
   }
 
   private get cacheKey(): string {
-    return `${this.config.cacheKeyPrefix}${this.config.username}`;
+    return `${this.config.cacheKeyPrefix}v2:${this.config.username}`;
   }
 
   private describeError(error: unknown): string {

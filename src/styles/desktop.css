@@ -1,0 +1,268 @@
+.crt-terminal {
+  --crt-ink: #d7e6af;
+  --crt-line: #84946e;
+  --crt-deep: #17241e;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 4% / 5%;
+  background: radial-gradient(ellipse at 45% 40%, #405543 0, #304536 59%, #263a2d 100%);
+  color: var(--crt-ink);
+  color-scheme: dark;
+  font:
+    16px/1.22 ui-monospace,
+    'Liberation Mono',
+    monospace;
+  text-align: left;
+  letter-spacing: 0;
+  text-transform: none;
+  text-shadow: 0 0 1.2px #c0da9d75;
+  outline: 0;
+  touch-action: manipulation;
+}
+.crt-terminal *,
+.crt-terminal *::before,
+.crt-terminal *::after {
+  box-sizing: border-box;
+}
+.crt-powered {
+  animation: tube-strike 0.58s ease-out both;
+}
+@keyframes tube-strike {
+  0% {
+    clip-path: inset(49.6% 45%);
+    filter: brightness(2);
+  }
+  24% {
+    clip-path: inset(49.1% 0);
+    filter: brightness(1.7);
+  }
+  72% {
+    clip-path: inset(0);
+    filter: brightness(1.17);
+  }
+  100% {
+    clip-path: inset(0);
+    filter: brightness(1);
+  }
+}
+.crt-terminal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 18px #09120f73;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 2px, #10201825 2px 3px),
+    radial-gradient(ellipse at center, transparent 65%, #19271e55);
+}
+.crt-terminal::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0.05;
+  background: repeating-conic-gradient(#c2d2a6 0% 25%, transparent 0 50%) 0 0/3px 5px;
+}
+.crt-terminal button,
+.crt-terminal a,
+.crt-terminal input,
+.crt-terminal textarea {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-transform: none;
+  border-radius: 0;
+}
+.crt-terminal button,
+.crt-terminal a {
+  cursor: pointer;
+  text-shadow: inherit;
+}
+.crt-terminal button:disabled {
+  opacity: 0.44;
+  cursor: default;
+}
+.crt-terminal :is(button, a, input, textarea):focus-visible {
+  outline: 2px dashed #f3e9ad;
+  outline-offset: -2px;
+}
+.crt-menubar {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  padding: 7px 15px 6px;
+  background: #b9cca0;
+  color: #203126;
+  border-bottom: 3px double #253726;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+.crt-menubar span {
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.crt-menubar strong {
+  font-weight: 500;
+}
+.crt-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 3px 9px 4px;
+  border-bottom: 1px solid var(--crt-line);
+  background: #24382b;
+}
+.crt-toolbar[hidden] {
+  display: none;
+}
+.crt-toolbar button,
+.crt-toolbar a,
+.crt-mail-actions :is(button, a),
+.crt-profile a {
+  padding: 4px 8px;
+  min-width: 30px;
+  border: 1px solid #89997a;
+  background: #334835;
+  line-height: 1.12;
+  text-align: center;
+  text-decoration: none;
+}
+.crt-toolbar a {
+  margin-left: auto;
+}
+.crt-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #99ac88 #213328;
+}
+.crt-launchers {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  align-items: center;
+  justify-items: center;
+  min-height: 100%;
+  padding: 7px 18px;
+}
+.crt-launchers button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: none;
+  border: 1px solid transparent;
+  padding: 7px 12px;
+  min-width: 108px;
+}
+.crt-launchers button:is(:hover, :focus-visible) {
+  background: #566b4b;
+  border-color: #889775;
+}
+.crt-launchers canvas,
+.crt-profile canvas {
+  width: 32px;
+  height: 32px;
+  image-rendering: auto;
+  opacity: 0.79;
+  filter: blur(0.3px);
+}
+.crt-profile {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+}
+.crt-profile h2 {
+  font: inherit;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 0;
+}
+.crt-profile p {
+  margin: 0;
+  font-size: 14px;
+}
+.crt-profile a {
+  margin-top: 4px;
+}
+.crt-mail {
+  position: relative;
+  display: grid;
+  gap: 9px;
+  padding: 10px 12px 16px;
+}
+.crt-mail label {
+  display: grid;
+  gap: 3px;
+  font-size: 14px;
+}
+.crt-mail input,
+.crt-mail textarea {
+  width: 100%;
+  background: #1f3024;
+  border: 1px solid var(--crt-line);
+  padding: 5px;
+  caret-color: var(--crt-ink);
+  resize: vertical;
+  font-size: 16px;
+}
+.crt-mail .crt-trap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.crt-mail-status {
+  margin: 0;
+  font-size: 14px;
+}
+.crt-mail-status:empty {
+  display: none;
+}
+.crt-mail-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .crt-powered {
+    animation: none;
+  }
+}
+
+.crt-profile > button {
+  background: #334835;
+  border: 1px solid var(--crt-line);
+  padding: 5px 8px;
+}
+.crt-activity {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.crt-activity ul {
+  padding-left: 18px;
+  margin: 6px 0;
+}
+.crt-activity li {
+  margin-block: 4px;
+}

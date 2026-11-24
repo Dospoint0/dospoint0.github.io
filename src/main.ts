@@ -1,18 +1,10 @@
-import './styles/base.css';
-import './styles/layout.css';
-import './styles/menu.css';
-import './styles/overlays.css';
+import './styles/attic.css';
 import { AtticApp } from './app';
 
-const root = document.getElementById('app');
-if (!root) throw new Error('#app is missing');
-
-const app = new AtticApp(root);
+const app = new AtticApp();
 void app.init().catch((error) => {
-  console.error(error);
-  document.documentElement.dataset.atticError = 'true';
+  console.error('[attic]', error);
+  document.querySelector('#caption')!.textContent =
+    'The room could not open. Use the links in the object index.';
 });
-
-if (import.meta.hot) {
-  import.meta.hot.dispose(() => app.dispose());
-}
+if (import.meta.hot) import.meta.hot.dispose(() => app.dispose());

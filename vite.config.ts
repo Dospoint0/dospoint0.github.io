@@ -15,7 +15,6 @@ export default defineConfig({
       output: {
         manualChunks: {
           three: ['three'],
-          vendor: ['gsap'],
         },
       },
     },

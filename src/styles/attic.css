@@ -1,0 +1,352 @@
+:root {
+  color-scheme: dark;
+  --ink: #eee2c6;
+  --quiet: #cabda1;
+  --panel: #221e17;
+  --edge: #8f8064;
+  --shade: rgba(17, 15, 11, 0.9);
+  font-family: Georgia, serif;
+  background: #12100c;
+  color: var(--ink);
+}
+body {
+  margin: 0;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+#app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+#room {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: manipulation;
+}
+#scene-shell > header,
+#scene-shell > footer {
+  position: absolute;
+  left: max(1.5rem, env(safe-area-inset-left));
+  right: max(1.5rem, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  pointer-events: none;
+  z-index: 3;
+}
+#scene-shell > header {
+  top: max(1.25rem, env(safe-area-inset-top));
+  justify-content: space-between;
+  align-items: flex-start;
+}
+#scene-shell > footer {
+  bottom: max(1.3rem, env(safe-area-inset-bottom));
+}
+button,
+a,
+input {
+  pointer-events: auto;
+}
+h1 {
+  margin: 0;
+  color: #fff1d2;
+  font:
+    italic 2.1rem/1 Georgia,
+    serif;
+  letter-spacing: -0.05em;
+  text-shadow: 0 1px 8px #171108;
+}
+h1 span {
+  display: block;
+  font:
+    10px/1.8 ui-monospace,
+    monospace;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  margin-top: 0.28rem;
+  color: #eee0c4;
+}
+button,
+#caption {
+  border: 1px solid var(--edge);
+  background: var(--shade);
+  color: var(--ink);
+  font:
+    0.85rem/1.4 ui-monospace,
+    monospace;
+  padding: 0.52rem 0.82rem;
+  border-radius: 3px;
+}
+button {
+  cursor: pointer;
+}
+button:hover {
+  border-color: var(--ink);
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid #f2d37d;
+  outline-offset: 3px;
+}
+#caption {
+  margin-right: auto;
+  border-color: transparent;
+}
+#markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.marker {
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  margin: -22px;
+  position: absolute;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+.marker::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e2d4a1;
+  border: 2px solid #423c29;
+  box-shadow:
+    0 0 0 1px #e3d5abba,
+    0 1px 6px #171308;
+}
+.marker.active::before,
+.marker:focus-visible::before {
+  background: #fdf0ae;
+  box-shadow: 0 0 0 4px #cbbd7b66;
+}
+#display {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 360px;
+  height: 293px;
+  transform-origin: 0 0;
+  z-index: 2;
+}
+dialog {
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  padding: 1.5rem;
+  width: min(25rem, 90vw);
+  box-shadow: 0 18px 60px #0008;
+}
+dialog::backdrop {
+  background: #100e09a8;
+}
+.heading,
+.volume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+h2 {
+  font:
+    italic 2rem Georgia,
+    serif;
+  margin: 0.2rem 0 1rem;
+}
+#list {
+  display: grid;
+  margin: 1rem 0;
+}
+#list button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.7rem;
+  border: 0;
+  border-top: 1px solid #897c5b66;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  padding: 0.8rem 0;
+}
+#list strong {
+  font:
+    1.15rem Georgia,
+    serif;
+}
+#list span,
+.links,
+.volume {
+  font:
+    0.78rem/1.5 ui-monospace,
+    monospace;
+  color: var(--quiet);
+}
+.links {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+.links a {
+  color: inherit;
+}
+#note {
+  background: #d6c5a1;
+  color: #372d1f;
+}
+.day {
+  color-scheme: light;
+  --ink: #362e23;
+  --quiet: #4f4639;
+  --panel: #ece2c9;
+  --shade: rgba(238, 226, 200, 0.95);
+  --edge: #93836a;
+}
+#app.depart #room {
+  animation: dream 1s ease-in both;
+}
+@keyframes dream {
+  to {
+    filter: blur(6px) brightness(1.8) sepia(0.65);
+    transform: scale(1.045);
+    opacity: 0;
+  }
+}
+@media (max-width: 600px) {
+  #scene-shell > header,
+  #scene-shell > footer {
+    left: 0.75rem;
+    right: 0.75rem;
+  }
+  #scene-shell > footer {
+    flex-wrap: wrap;
+  }
+  #caption {
+    flex-basis: 100%;
+    width: fit-content;
+    max-width: max-content;
+  }
+  h1 {
+    font-size: 1.65rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app.depart #room {
+    animation: none;
+  }
+}
+#app[data-focus='laptop'] #scene-shell > header h1 {
+  visibility: hidden;
+}
+#scene-shell > header button,
+#scene-shell > footer button,
+#caption {
+  transition:
+    background-color 0.35s,
+    color 0.35s,
+    border-color 0.35s;
+}
+
+#scene-shell {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform-origin: left center;
+  transition:
+    transform 0.48s cubic-bezier(0.22, 0.68, 0.18, 1),
+    filter 0.48s,
+    border-radius 0.48s;
+}
+#app:has(#directory[open]) #scene-shell {
+  transform: scale(var(--drawer-room-scale, 0.75));
+  filter: brightness(0.72) saturate(0.86);
+  border-radius: 0.6rem;
+}
+#directory {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  height: 100%;
+  max-height: none;
+  width: min(26rem, 84vw);
+  max-width: none;
+  padding: max(2rem, env(safe-area-inset-top)) clamp(1rem, 3vw, 2rem);
+  border-width: 0 0 0 1px;
+  transform: translateX(100%);
+  transition:
+    transform 0.48s cubic-bezier(0.22, 0.68, 0.18, 1),
+    display 0.48s allow-discrete,
+    overlay 0.48s allow-discrete;
+}
+#directory[open] {
+  transform: translateX(0);
+}
+#directory::backdrop {
+  background: transparent;
+}
+@starting-style {
+  #directory[open] {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #directory,
+  #scene-shell {
+    transition: none;
+  }
+}
+#note {
+  width: min(44rem, 94vw);
+  max-height: 86dvh;
+  overflow-y: auto;
+}
+#note > button {
+  position: sticky;
+  top: 0;
+  float: right;
+}
+#resume-transcript {
+  font:
+    1.1rem/1.45 'Times New Roman',
+    'Liberation Serif',
+    Times,
+    serif;
+}
+#resume-transcript h2,
+#resume-transcript h3 {
+  font-family: inherit;
+  margin: 1em 0 0.3em;
+}
+#resume-transcript p,
+#resume-transcript li {
+  margin: 0.4em 0;
+}
+#resume-transcript a {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+#notebook-pages button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media (max-width: 600px) {
+  #scene-shell > footer:has(#notebook-pages:not([hidden])) {
+    gap: 0.25rem;
+  }
+  #notebook-pages button,
+  #read-note {
+    padding: 0.45rem;
+  }
+}
