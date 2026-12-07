@@ -1,8 +1,9 @@
 import {
   AgXToneMapping,
   Box3,
-  DirectionalLight,
-  HemisphereLight,
+  PointLight,
+  PerspectiveCamera,
+  MeshStandardMaterial,
   MathUtils,
   Mesh,
   Raycaster,
@@ -13,24 +14,46 @@ import {
   WebGLRenderer,
   type Object3D,
 } from 'three';
-import { loadAttic, type TextureUpgrades } from './core/atticAssets';
+import { loadAttic } from './core/atticAssets';
 import { FrameLoop } from './core/loop';
 import { AtticCamera, type ObjectId, type FocusId } from './systems/AtticCamera';
 import { AudioManager } from './systems/AudioManager';
-import { AtticDesktop } from './systems/AtticDesktop';
-import { DisplayProjection } from './systems/DisplayProjection';
+import { LetterForm } from './systems/LetterForm';
+import { BunkerCombined } from './systems/BunkerCombined';
+import { BunkerStreaming, destinationCameras } from './stream/BunkerStreaming';
+import type { WallQualityPreview } from './stream/WallQualityPreview';
+import { BunkerLightmaps } from './systems/BunkerLightmaps';
+import { BunkerShadows } from './systems/BunkerShadows';
+import { BunkerScreen } from './systems/BunkerScreen';
+import { BunkerPrints } from './systems/BunkerPrints';
 import { AtticSurfaces } from './systems/AtticSurfaces';
+import { bindCredits } from './systems/Credits';
+import { bindDossierTabs, selectDossierTab } from './systems/dossierContent';
 
 const objects = {
-  picture: ['Painting', 'Enter Foundry', 'fancy_picture_frame_01'],
-  clock: ['Clock', 'Change the light', 'mantel_clock_01'],
-  notebook: ['Notebook', 'Résumé', 'binder_notebook'],
-  laptop: ['Computer', 'Power on', 'classic_laptop_display'],
-  radio: ['Radio', 'Switch sound', 'vintage_radio_transceiver'],
+  wall_clock: ['Wall clock', 'Prayer times'],
+  desk_lamp: ['Desk lamp', 'Change the light'],
+  clipboard: ['Clipboard', 'Read the dossier'],
+  computer_screen: ['Computer', 'Interactive résumé'],
+  radio: ['Radio', 'Switch sound'],
+  mail: ['Envelopes', 'Contact me'],
+  calendar: ['Calendar', 'Open scheduler'],
 } as const;
-const ids = Object.keys(objects) as ObjectId[];
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const foundry = 'https://foundry.naiflohani.com/';
+const schedulerUrl = 'https://dospoint0.github.io/scheduler/';
+const deskLampInteractive = false;
+
+function externalUrl(value: string | undefined): string | undefined {
+  try {
+    const url = new URL(value ?? '');
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const prayerUrl = externalUrl(import.meta.env.VITE_PRAYER_TIMES_URL);
+const resumeUrl = externalUrl(import.meta.env.VITE_INTERACTIVE_RESUME_URL);
 const idleHint = 'Choose an object on the worktable.';
 
 function disposeModel(root: Object3D) {
@@ -52,8 +75,8 @@ export class AtticApp {
   private readonly caption = el('caption');
   private readonly audio = new AudioManager();
   private readonly scene = new Scene();
-  private readonly daylight = new DirectionalLight(0xffedcb, 0);
-  private readonly sky = new HemisphereLight(0xcddff5, 0x978065, 0);
+  private readonly switchLights: Array<{ light: PointLight; power: number; day: boolean }> = [];
+  private readonly switchGlow = new Map<MeshStandardMaterial, { power: number; day: boolean }>();
   private readonly ray = new Raycaster();
   private readonly ndc = new Vector2();
   private readonly projected = new Vector3();
@@ -64,21 +87,34 @@ export class AtticApp {
   private readonly meshes: Mesh[] = [];
   private readonly controller = new AbortController();
   private readonly loop = new FrameLoop();
-  private readonly desktop = new AtticDesktop(el('display'));
+  private readonly letter = new LetterForm(el<HTMLFormElement>('letter-form'));
   private renderer?: WebGLRenderer;
   private surfaces?: AtticSurfaces;
-  private projection?: DisplayProjection;
-  private upgrades?: TextureUpgrades;
+  private prints?: BunkerPrints;
+  private screen?: BunkerScreen;
+  private shadows?: BunkerShadows;
+  private lightmaps?: BunkerLightmaps;
+  private combined?: BunkerCombined;
+  private stream?: BunkerStreaming;
+  private wallPreview?: WallQualityPreview;
+  private streamPanel?: HTMLDetailsElement;
+  private streamTimer = 0;
+  private readonly params = new URLSearchParams(location.search);
+  private readonly compareWall = import.meta.env.DEV && this.params.has('wallCompare');
+  private readonly realtime = this.params.get('lighting') === 'realtime';
+  private readonly atlas = this.params.get('lighting') === 'atlas';
+  private switchingState = false;
+  private disposeLoader?: () => void;
   private rig?: AtticCamera;
   private root?: Object3D;
   private hover: ObjectId | null = null;
   private pending = false;
+  private arrivalFrame = 0;
   private returning = false;
   private ready = false;
   private day = false;
   private light = 0;
   private cueTimer = 0;
-  private leaveTimer = 0;
   private lastVisibility = -1;
   private wasSettled = false;
   private restDpr = 1;
@@ -88,7 +124,8 @@ export class AtticApp {
   private readonly bounds = new Map<Mesh, Box3>();
   private readonly hit = new Vector3();
   private pendingPick = false;
-  private drawnRevision = -1;
+  private dateTimer = 0;
+  private dossierPage = 0;
   private debug?: { destroy(): void };
   private soundOn = !this.audio.isMuted;
   private restoreFocus: HTMLElement | null = null;
@@ -104,29 +141,59 @@ export class AtticApp {
     });
     this.renderer.toneMapping = AgXToneMapping;
     this.renderer.setClearColor(0x100e0a);
-    const { gltf, upgrades } = await loadAttic(this.renderer, (loaded, total) => {
-      if (total) this.caption.textContent = 'Opening the attic · ' + Math.round((loaded / total) * 100) + '%';
+    const { gltf, dispose } = await loadAttic(this.renderer, this.realtime, (loaded, total) => {
+      if (total) this.caption.textContent = 'Opening the bunker · ' + Math.round((loaded / total) * 100) + '%';
     });
     if (this.signal.aborted) {
-      upgrades.dispose();
+      dispose();
       disposeModel(gltf.scene);
       return;
     }
-    this.upgrades = upgrades;
+    this.disposeLoader = dispose;
     this.root = gltf.scene;
-    const helper = this.root.getObjectByName('LABEL_anchor');
-    if (helper) helper.visible = false;
     this.scene.add(this.root);
     this.scene.updateMatrixWorld(true);
-    this.daylight.position.set(0.7, 2.6, -2.4);
-    this.daylight.target.position.set(-1.65, 0.68, 0.2);
-    this.scene.add(this.sky, this.daylight, this.daylight.target);
+    if (this.realtime) this.configureLighting();
+    else if (this.atlas) {
+      this.combined = new BunkerCombined();
+      await this.combined.prepare(this.root, this.renderer, this.signal, (loaded, total) => {
+        this.caption.textContent = 'Loading baked lighting · ' + Math.round(loaded / total * 100) + '%';
+      });
+    } else {
+      this.stream = new BunkerStreaming(this.renderer, () => {
+        this.redrawRemaining = Math.max(this.redrawRemaining, .1);
+      }, this.params, this.compareWall);
+      this.showStreamDiagnostics();
+      await this.stream.prepare(this.root, this.signal, (loaded, total) => {
+        if (total) this.caption.textContent = 'Loading night textures · ' + Math.round(loaded / total * 100) + '%';
+      });
+      if (import.meta.env.DEV && this.compareWall) {
+        const { WallQualityPreview } = await import('./stream/WallQualityPreview');
+        this.signal.throwIfAborted();
+        const stream = this.stream;
+        this.wallPreview = new WallQualityPreview(this.renderer, (texture, rect) => {
+          stream.previewWall(texture, rect);
+        }, this.signal);
+        await this.wallPreview.prepare(this.params.get('wallCompare') ?? '');
+      }
+    }
+    if (this.signal.aborted) return;
     this.rig = new AtticCamera(this.root);
-    this.surfaces = new AtticSurfaces(this.root, el('resume-transcript'));
-    this.projection = new DisplayProjection(
-      this.root.getObjectByName('classic_laptop_display') as Mesh,
-      el('display'),
-    );
+    this.prints = new BunkerPrints(this.root);
+    if (resumeUrl) {
+      this.prints.setTerminal('Interactive resume');
+      this.screen = new BunkerScreen(
+        this.root.getObjectByName('NAV_computer_screen') as Mesh,
+        this.root.getObjectByName('CAM_screen') as PerspectiveCamera,
+        el('display'),
+      );
+    }
+    this.surfaces = new AtticSurfaces(this.root);
+    if (this.realtime) this.shadows = new BunkerShadows(this.root, this.renderer);
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      this.shadows?.invalidate();
+      this.stream?.restoreContext();
+    }, { signal: this.signal });
     this.root.traverse((node) => {
       if (node instanceof Mesh && node.visible) {
         this.meshes.push(node);
@@ -137,8 +204,11 @@ export class AtticApp {
     this.syncSwitchLabels();
     this.resize();
     this.rig.update(0, true);
-    await this.surfaces.prepare();
+    await Promise.all([this.surfaces.prepare(), this.prints.prepare(this.signal)]);
     if (this.signal.aborted) return;
+    this.dateTimer = window.setInterval(() => {
+      if (this.prints?.updateDate()) this.redrawRemaining = 0.15;
+    }, 1000);
     await this.renderer.compileAsync(this.scene, this.rig.camera);
     if (this.signal.aborted) return;
     this.renderer.render(this.scene, this.rig.camera);
@@ -164,23 +234,71 @@ export class AtticApp {
     }
   }
 
+  private showStreamDiagnostics() {
+    if (!this.stream || (!this.params.has('streamDebug') && !this.params.has('debug'))) return;
+    const stream = this.stream;
+    Object.assign(window, { __bunkerStream: () => stream.diagnostics() });
+    if (!this.params.has('streamDebug')) return;
+    const panel = document.createElement('details');
+    panel.className = 'texture-diagnostics';
+    panel.open = true;
+    const title = document.createElement('summary');
+    const output = document.createElement('pre');
+    panel.append(title, output);
+    document.body.append(panel);
+    this.streamPanel = panel;
+    const update = () => {
+      const info = stream.diagnostics();
+      title.textContent = `Texture streaming · ${info.residentMiB.toFixed(1)}/${info.budgetMiB} MiB resident`;
+      if (panel.open) output.textContent = JSON.stringify(info, null, 2);
+    };
+    update();
+    this.streamTimer = window.setInterval(update, 250);
+  }
+
   private bindControls() {
     const opts = { signal: this.signal };
-    el('index').addEventListener(
+    el('diffuse-lighting-preview').hidden = !this.realtime;
+    const comparison = new URL(location.href);
+    if (this.realtime || this.atlas) comparison.searchParams.delete('lighting');
+    else comparison.searchParams.set('lighting', 'realtime');
+    const comparisonLink = el<HTMLAnchorElement>('lighting-mode');
+    comparisonLink.href = comparison.href;
+    comparisonLink.textContent = this.realtime || this.atlas ? 'Return to combined lighting' : 'Open real-time lighting comparison';
+    bindCredits(this.signal, () => this.setHover(null));
+    const legend = el('legend');
+    const markers = el('markers');
+    const showLegend = (visible: boolean) => {
+      legend.setAttribute('aria-pressed', String(visible));
+      markers.classList.toggle('without-tips', !visible);
+    };
+    try {
+      showLegend(localStorage.getItem('attic.tooltips') !== 'off');
+    } catch {
+      showLegend(true);
+    }
+    legend.addEventListener('click', () => {
+      const visible = legend.getAttribute('aria-pressed') !== 'true';
+      showLegend(visible);
+      try {
+        localStorage.setItem('attic.tooltips', visible ? 'on' : 'off');
+      } catch { /* The setting still applies to the current room. */ }
+    }, opts);
+    el('room-menu').addEventListener(
       'click',
       () => {
-        if (this.pending || el('app').classList.contains('depart')) this.home();
+        if (this.pending) this.home();
         this.setHover(null);
         this.directory.showModal();
         this.sizeDrawer();
-        el('index').setAttribute('aria-expanded', 'true');
+        el('room-menu').setAttribute('aria-expanded', 'true');
       },
       opts,
     );
     this.directory.addEventListener(
       'close',
       () => {
-        el('index').setAttribute('aria-expanded', String(this.directory.open));
+        el('room-menu').setAttribute('aria-expanded', String(this.directory.open));
       },
       opts,
     );
@@ -195,10 +313,10 @@ export class AtticApp {
     for (const button of document.querySelectorAll<HTMLElement>('[data-close]')) {
       button.addEventListener('click', () => button.closest('dialog')?.close(), opts);
     }
+    el<HTMLButtonElement>('baked-lighting').addEventListener('click', () => void this.toggleLightmaps(), opts);
     el('home').addEventListener('click', () => this.home(), opts);
     el('read-note').addEventListener('click', () => this.useFocusedObject(), opts);
-    el('previous-page').addEventListener('click', () => this.turnPage(-1), opts);
-    el('next-page').addEventListener('click', () => this.turnPage(1), opts);
+    bindDossierTabs(this.signal, (page) => this.showDossierPage(page));
     const volume = el<HTMLInputElement>('volume');
     volume.value = String(this.audio.volume);
     volume.addEventListener('input', () => this.audio.setMasterVolume(Number(volume.value)), opts);
@@ -207,7 +325,6 @@ export class AtticApp {
       'pagehide',
       () => {
         this.audio.stopAll();
-        this.cancelDeparture();
       },
       opts,
     );
@@ -221,8 +338,7 @@ export class AtticApp {
     window.addEventListener(
       'keydown',
       (event) => {
-        if (event.key !== 'Escape' || this.directory.open || el<HTMLDialogElement>('note').open) return;
-        if (this.rig?.focus === 'laptop' && !el('display').hidden && this.desktop.closeWindow()) return;
+        if (event.defaultPrevented || event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
         this.home();
       },
       opts,
@@ -244,7 +360,7 @@ export class AtticApp {
           return;
         }
         this.updatePointer(event);
-        this.rig.pointer.copy(this.ndc);
+        if (!this.compareWall) this.rig.pointer.copy(this.ndc);
         if (marker) this.setHover(marker.dataset.object as ObjectId);
         else this.pendingPick = true;
       },
@@ -267,7 +383,8 @@ export class AtticApp {
           return;
         this.updatePointer(event);
         const id = this.pick();
-        if (id === 'clock' || id === 'radio') this.activate(id);
+        if (id === 'desk_lamp' || id === 'radio' || (id === 'calendar' && this.rig?.focus !== 'calendar'))
+          this.activate(id);
         else if (this.rig?.focus) {
           if (id !== this.rig.focus) this.home();
           else if (!this.pending) this.useFocusedObject();
@@ -285,16 +402,23 @@ export class AtticApp {
   }
 
   private makeObjects() {
-    for (const id of ids) {
-      const [name, label, anchorName] = objects[id];
-      this.root!.getObjectByName('NAV_' + id)!.traverse((node) => (node.userData.atticObject = id));
-      const anchor = new Box3()
-        .setFromObject(this.root!.getObjectByName(anchorName)!)
-        .getCenter(new Vector3());
+    for (const id of Object.keys(objects) as ObjectId[]) {
+      if (id === 'desk_lamp' && !deskLampInteractive) continue;
+      const [name, label] = objects[id];
+      const target = this.root!.getObjectByName('NAV_' + id)!;
+      target.traverse((node) => (node.userData.atticObject = id));
+      const bounds = new Box3().setFromObject(target);
+      const anchor = bounds.getCenter(new Vector3());
+      if (id === 'calendar') anchor.y = (anchor.y + bounds.max.y) / 2;
       const marker = document.createElement('button');
       marker.className = 'marker';
       marker.dataset.object = id;
       marker.setAttribute('aria-label', name + ' · ' + label);
+      const tip = document.createElement('span');
+      tip.className = 'marker-tip';
+      tip.setAttribute('aria-hidden', 'true');
+      tip.textContent = label;
+      marker.append(tip);
       marker.addEventListener('focus', () => this.setHover(id));
       marker.addEventListener('blur', () => this.setHover(null));
       marker.addEventListener('click', () => this.activate(id));
@@ -312,16 +436,22 @@ export class AtticApp {
   }
 
   private syncSwitchLabels() {
-    for (const id of ['clock', 'radio'] as const) {
+    for (const id of ['desk_lamp', 'radio'] as const) {
+      const marker = this.markers.get(id)?.button;
+      if (!marker) continue;
       const action = this.switchLabel(id);
-      this.markers.get(id)?.button.setAttribute('aria-label', objects[id][0] + ' · ' + action);
+      marker.setAttribute('aria-label', objects[id][0] + ' · ' + action);
       el('list').querySelector('[data-object="' + id + '"] span')!.textContent = action;
+      marker.querySelector('.marker-tip')!.textContent = action;
       if (this.hover === id) this.surfaces?.hover(id, action);
     }
   }
 
-  private switchLabel(id: 'clock' | 'radio') {
-    if (id === 'clock') return this.day ? 'Lamplight' : 'Daylight';
+  private switchLabel(id: 'desk_lamp' | 'radio') {
+    if (id === 'desk_lamp') {
+      if (this.stream && !this.stream.allowDay) return 'Night-only preview';
+      return this.day ? 'Night mode' : 'Day mode';
+    }
     return this.soundOn ? 'Sound off' : 'Sound on';
   }
 
@@ -341,20 +471,13 @@ export class AtticApp {
 
   private setHover(id: ObjectId | null) {
     this.pendingPick = false;
-    if (this.rig?.focus || this.directory.open) id = null;
+    if (this.rig?.focus || this.directory.open || el('scene-shell').inert) id = null;
     if (this.hover === id || !this.rig) return;
     this.hover = id;
-    this.rig.hover = id && id !== 'clock' && id !== 'radio' ? this.markers.get(id)!.anchor : null;
-    this.upgrades?.hover(id);
-    const label = id === 'clock' || id === 'radio' ? this.switchLabel(id) : id ? objects[id][1] : '';
-    const paint = {
-      clock: this.switchLabel('clock'),
-      picture: 'Foundry',
-      radio: this.switchLabel('radio'),
-      laptop: 'Power on',
-      notebook: 'Résumé',
-    };
-    this.surfaces?.hover(id, id ? paint[id] : '');
+    this.stream?.hover(id);
+    this.rig.hover = !this.compareWall && id && id !== 'desk_lamp' && id !== 'radio' ? this.markers.get(id)!.anchor : null;
+    const label = id === 'desk_lamp' || id === 'radio' ? this.switchLabel(id) : id ? objects[id][1] : '';
+    this.surfaces?.hover(id, label.replaceAll('é', 'e'));
     this.redrawRemaining = Math.max(this.redrawRemaining, 1.35);
     if (!this.rig.focus) this.caption.textContent = id ? objects[id][0] + ' · ' + label : idleHint;
     this.canvas.style.cursor = id ? 'pointer' : '';
@@ -363,26 +486,23 @@ export class AtticApp {
   }
 
   private activate(id: ObjectId) {
-    if (!this.ready || !this.rig) return;
+    if (!this.ready || !this.rig || (id === 'desk_lamp' && !deskLampInteractive)) return;
     void this.audio.unlock();
-    if (id === 'clock' || id === 'radio') {
-      if (!this.rig.focus) this.upgrades?.prioritize(id);
-      if (id === 'clock') this.toggleLight();
+    if (id === 'desk_lamp' || id === 'radio') {
+      if (id === 'desk_lamp') void this.toggleLight();
       else this.toggleSound();
       return;
     }
-    this.restoreFocus = document.activeElement?.matches('.marker')
-      ? this.markers.get(id)!.button
-      : el('index');
+    this.restoreFocus = document.activeElement?.closest<HTMLButtonElement>('.marker') ?? el('room-menu');
     this.audio.uiClick();
     this.clearFocusUI();
     this.setHover(null);
     this.rig.focus = id;
+    this.stream?.destination(destinationCameras[id]);
     el('app').dataset.focus = id;
     this.rig.pointer.set(0, 0);
     this.pending = true;
     this.returning = false;
-    this.upgrades?.focus(id);
     this.caption.textContent = objects[id][0];
     el('markers').hidden = false;
     el('home').hidden = false;
@@ -392,55 +512,135 @@ export class AtticApp {
   private arrive(id: FocusId) {
     el('markers').hidden = true;
     this.pending = false;
-    switch (id) {
-      case 'notebook':
-        el('notebook-pages').hidden = false;
-        this.turnPage(0);
-        el('read-note').hidden = false;
-        break;
-      case 'laptop':
-        void this.audio.play('crt_on');
-        this.desktop.open();
-        this.caption.textContent = 'Computer';
-        break;
-      case 'picture':
-        this.caption.textContent = 'Entering Foundry…';
-        el('app').classList.add('depart');
-        this.leaveTimer = window.setTimeout(
-          () => location.assign(foundry),
-          this.rig!.reduced.matches ? 80 : 1030,
-        );
+    if (id === 'mail' || id === 'calendar') {
+      this.useFocusedObject();
+    } else if (id === 'clipboard') {
+      el('read-note').hidden = false;
+    } else if (id === 'wall_clock') {
+      this.caption.textContent = prayerUrl ? 'Prayer times' : 'Prayer times link pending';
+      if (prayerUrl) this.offerDestination(prayerUrl, 'Open prayer times');
+    } else if (id === 'computer_screen') {
+      if (resumeUrl) {
+        this.screen?.open(resumeUrl);
+        this.offerDestination(resumeUrl, 'Open interactive résumé in a new tab');
+      } else this.caption.textContent = 'Access restricted.';
     }
+  }
+
+  private offerDestination(url: string, label: string) {
+    const link = el<HTMLAnchorElement>('scene-destination');
+    link.href = url;
+    link.textContent = label;
+    link.hidden = false;
   }
 
   private useFocusedObject() {
-    switch (this.rig?.focus) {
-      case 'notebook':
-        el<HTMLDialogElement>('note').showModal();
-        break;
-      case 'picture':
-        this.cancelDeparture();
-        location.assign(foundry);
-        break;
+    if (this.rig?.focus === 'clipboard') {
+      this.showDossierPage(this.dossierPage);
+      el<HTMLDialogElement>('note').showModal();
+    } else if (this.rig?.focus === 'mail') {
+      this.caption.textContent = 'Contact me';
+      el<HTMLDialogElement>('letter').showModal();
+    } else if (this.rig?.focus === 'calendar') {
+      this.caption.textContent = 'Scheduler';
+      this.offerDestination(schedulerUrl, 'Open scheduler');
+      window.open(schedulerUrl, '_blank', 'noopener,noreferrer');
     }
   }
 
-  private turnPage(delta: number) {
-    if (!this.surfaces || this.rig?.focus !== 'notebook') return;
-    const resume = this.surfaces.resume;
-    this.surfaces.showPage(resume.number + delta);
-    this.redrawRemaining = Math.max(this.redrawRemaining, 0.15);
-    this.caption.textContent = `Résumé · Page ${resume.number} of ${resume.count}`;
-    el<HTMLButtonElement>('previous-page').disabled = resume.number === 1;
-    el<HTMLButtonElement>('next-page').disabled = resume.number === resume.count;
+  private showDossierPage(page: number) {
+    this.dossierPage = page;
+    selectDossierTab(page);
   }
 
-  private toggleLight() {
+  private async toggleLightmaps() {
+    const button = el<HTMLButtonElement>('baked-lighting');
+    const status = el('baked-lighting-status');
+    const enabled = button.getAttribute('aria-pressed') !== 'true';
+    if (!this.root || !this.renderer) return;
+    button.disabled = true;
+    try {
+      if (enabled) {
+        status.textContent = 'Loading floor and wall lightmaps…';
+        this.lightmaps ??= new BunkerLightmaps(this.root, this.renderer);
+        await this.lightmaps.prepare(this.signal);
+      }
+      if (this.signal.aborted) return;
+      this.lightmaps?.setDay(this.light);
+      this.lightmaps?.setEnabled(enabled);
+      button.setAttribute('aria-pressed', String(enabled));
+      status.textContent = enabled ? 'Baked diffuse on floor and wall.' : 'Real-time lighting.';
+      this.redrawRemaining = Math.max(this.redrawRemaining, 0.2);
+    } catch (error) {
+      if (this.signal.aborted) return;
+      console.warn('[bunker] Lightmaps unavailable', error);
+      status.textContent = 'Lightmaps unavailable. Real-time lighting is active.';
+    } finally {
+      if (!this.signal.aborted) button.disabled = false;
+    }
+  }
+
+  private configureLighting() {
+    const root = this.root!;
+    // Blender's glTF exporter emits photometric intensity using 683 lm/W.
+    root.traverse((node) => {
+      if (node instanceof PointLight) node.intensity /= 683;
+    });
+    for (const [name, day] of [['desk_lamp_light', false], ['wall_light', true], ['wall_light_left', true]] as const) {
+      const light = root.getObjectByName(name) as PointLight;
+      this.switchLights.push({ light, power: light.intensity, day });
+    }
+    root.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      for (const material of materials) {
+        if (!(material instanceof MeshStandardMaterial) || !material.emissiveMap) continue;
+        const day = node.name.startsWith('industrial_wall_lamp');
+        if (day || node.name.startsWith('defaultMaterial')) {
+          this.switchGlow.set(material, { power: material.emissiveIntensity, day });
+        }
+      }
+    });
+    this.updateLighting(0);
+  }
+
+  private updateLighting(dt: number) {
+    this.light = MathUtils.damp(this.light, this.day ? 1 : 0, 4, dt);
+    this.lightmaps?.setDay(this.light);
+    this.combined?.setDay(this.light);
+    this.stream?.setDay(this.light);
+    const blend = (day: boolean) => day ? this.light : 1 - this.light;
+    for (const {light, power, day} of this.switchLights) light.intensity = power * blend(day);
+    for (const [material, {power, day}] of this.switchGlow) material.emissiveIntensity = power * blend(day);
+  }
+
+  private async toggleLight() {
+    if (this.stream && !this.stream.allowDay) {
+      this.caption.textContent = 'Desk lamp · Night-only preview';
+      return;
+    }
+    if (this.switchingState) return;
+    if (this.stream && !this.day) {
+      this.switchingState = true;
+      this.caption.textContent = 'Loading day textures…';
+      try {
+        if (!await this.stream.prepareDay(this.signal)) {
+          this.caption.textContent = 'Day textures unavailable within the current limits';
+          return;
+        }
+      } catch (error) {
+        if (!this.signal.aborted) console.warn('[bunker] Day textures unavailable', error);
+        return;
+      } finally {
+        this.switchingState = false;
+      }
+    }
+    if (this.signal.aborted) return;
     this.redrawRemaining = 2.8;
     this.day = !this.day;
     document.documentElement.classList.toggle('day', this.day);
     void this.audio.play('tick');
-    if (!this.rig?.focus) this.caption.textContent = 'Clock · ' + this.switchLabel('clock');
+    if (!this.rig?.focus) this.caption.textContent = 'Desk lamp · ' + this.switchLabel('desk_lamp');
     this.syncSwitchLabels();
   }
 
@@ -464,15 +664,14 @@ export class AtticApp {
     this.syncSwitchLabels();
   }
 
-  private cancelDeparture() {
-    clearTimeout(this.leaveTimer);
-    el('app').classList.remove('depart');
-  }
   private clearFocusUI() {
-    this.cancelDeparture();
-    this.desktop.close();
+    cancelAnimationFrame(this.arrivalFrame);
+    this.arrivalFrame = 0;
+    this.screen?.close();
     el('read-note').hidden = true;
-    el('notebook-pages').hidden = true;
+    el('scene-destination').hidden = true;
+    el<HTMLDialogElement>('letter').close();
+    el<HTMLDialogElement>('note').close();
   }
   private home() {
     if (!this.rig) return;
@@ -480,10 +679,10 @@ export class AtticApp {
     this.setHover(null);
     this.canvas.style.cursor = '';
     this.rig.focus = null;
+    this.stream?.destination('CAM_home');
     delete el('app').dataset.focus;
     this.pending = false;
     this.returning = true;
-    this.upgrades?.focus(null);
     this.caption.textContent = 'Returning to the worktable…';
     el('home').hidden = true;
     el('markers').hidden = false;
@@ -499,7 +698,10 @@ export class AtticApp {
     this.sizeDrawer();
     if (!this.rig || !this.renderer) return;
     const { clientWidth: w, clientHeight: h } = this.canvas;
-    this.restDpr = Math.min(window.devicePixelRatio, matchMedia('(pointer:coarse)').matches ? 1.4 : 1.75);
+    const gl = this.renderer.getContext();
+    const maxBuffer = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number;
+    const cap = this.stream ? maxBuffer / Math.max(1, w, h) : matchMedia('(pointer:coarse)').matches ? 1.4 : 1.75;
+    this.restDpr = Math.min(window.devicePixelRatio, cap);
     this.renderer.setPixelRatio(this.restDpr);
     this.renderer.setSize(w, h, false);
     this.rig.camera.aspect = w / Math.max(1, h);
@@ -512,14 +714,13 @@ export class AtticApp {
     if (this.pendingPick) {
       if (rig.focus) {
         this.pendingPick = false;
-        this.canvas.style.cursor = this.pick() === rig.focus && rig.focus !== 'laptop' ? 'pointer' : '';
+        this.canvas.style.cursor = (rig.focus === 'clipboard' || rig.focus === 'mail') && this.pick() === rig.focus ? 'pointer' : '';
       } else {
-        this.ndc.copy(rig.pointer);
+        if (!this.compareWall) this.ndc.copy(rig.pointer);
         this.setHover(this.pick());
       }
     }
     const settled = rig.update(dt);
-    if (settled) this.upgrades!.applyNext();
     // On fill-rate-limited GPUs, spend fewer pixels on travel and restore
     // full detail at rest. DOM controls and marker coordinates stay in CSS pixels.
     if (!settled && dt > 0.038) this.slowFrames++;
@@ -530,19 +731,17 @@ export class AtticApp {
     }
     const dpr = this.restDpr * (settled ? 1 : this.motionScale);
     if (this.renderer!.getPixelRatio() !== dpr) this.renderer!.setPixelRatio(dpr);
-    if (settled && this.pending && rig.focus) this.arrive(rig.focus);
+    const arrival = settled && this.pending && !this.arrivalFrame ? rig.focus : null;
     if (settled && this.returning) {
       this.returning = false;
       if (!this.hover) this.caption.textContent = idleHint;
-      if (!this.directory.open) this.restoreFocus?.focus({ preventScroll: true });
+      if (!this.directory.open && !el('scene-shell').inert) this.restoreFocus?.focus({ preventScroll: true });
     }
-    this.light = MathUtils.damp(this.light, this.day ? 1 : 0, 4, dt);
-    this.sky.intensity = this.light * 0.78;
-    this.daylight.intensity = this.light * 1.25;
+    this.stream?.observe(rig.camera, settled, dt, time, this.canvas.clientHeight * this.restDpr);
+    this.updateLighting(dt);
     this.surfaces!.update(dt);
-    const w = this.canvas.clientWidth,
-      h = this.canvas.clientHeight;
-    if (!el('display').hidden) this.projection!.update(rig.camera, w, h);
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    this.screen?.update(rig.camera, w, h);
     if (!rig.focus || this.pending) {
       const visibility =
         this.lastVisibility < 0 ||
@@ -571,25 +770,43 @@ export class AtticApp {
     this.wasSettled = settled;
     // Static PBR materials have no time-dependent shading. Let the GPU rest
     // once camera, ink and lighting settle, until a new texture is ready.
-    if (!settled) this.redrawRemaining = Math.max(this.redrawRemaining, 0.15);
-    if (this.redrawRemaining > 0 || this.drawnRevision !== this.upgrades!.revision) {
+    const shadowChanged = this.shadows?.update(this.root!);
+    if (!settled || shadowChanged) this.redrawRemaining = Math.max(this.redrawRemaining, 0.15);
+    if (arrival || this.redrawRemaining > 0) {
       this.redrawRemaining = Math.max(0, this.redrawRemaining - dt);
       this.renderer!.render(this.scene, rig.camera);
-      this.drawnRevision = this.upgrades!.revision;
+    }
+    if (arrival) {
+      // Paint the final camera pose before a dialog or new tab takes focus.
+      this.arrivalFrame = requestAnimationFrame(() => {
+        this.arrivalFrame = 0;
+        if (this.pending && rig.focus === arrival) this.arrive(arrival);
+      });
     }
   }
 
   dispose() {
     this.controller.abort();
     this.loop.dispose();
+    cancelAnimationFrame(this.arrivalFrame);
     clearTimeout(this.cueTimer);
-    this.cancelDeparture();
+    clearInterval(this.dateTimer);
     this.debug?.destroy();
     if (this.debug) Reflect.deleteProperty(window, '__attic');
-    this.desktop.dispose();
+    this.letter.dispose();
+    this.screen?.close();
     this.audio.dispose();
-    this.upgrades?.dispose();
+    this.disposeLoader?.();
+    this.prints?.dispose();
+    this.lightmaps?.dispose();
+    this.combined?.dispose();
+    this.wallPreview?.dispose();
+    this.stream?.dispose();
+    clearInterval(this.streamTimer);
+    this.streamPanel?.remove();
+    Reflect.deleteProperty(window, '__bunkerStream');
     this.surfaces?.dispose();
+    this.shadows?.dispose();
     if (this.root) disposeModel(this.root);
     this.renderer?.dispose();
     el('markers').replaceChildren();

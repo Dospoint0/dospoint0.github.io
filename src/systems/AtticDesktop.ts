@@ -28,7 +28,9 @@ function external(url: string, title: string): HTMLAnchorElement {
 }
 
 function mailEndpoint(): string | null {
-  const configured = import.meta.env.VITE_MAIL_ENDPOINT?.trim();
+  const configured = (
+    import.meta.env.VITE_MAIL_ENDPOINT ?? 'https://forms.formward.eu/f/a23fb20e-d08f-429d-836c-08fe61929003'
+  ).trim();
   if (!configured) return null;
   try {
     const url = new URL(configured, location.href);

@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "assets": "node scripts/optimize-assets.mjs",
-    "placeholders": "python3 scripts/make-placeholders.py"
+    "placeholders": "python3 scripts/make-placeholders.py",
+    "deploy": "fly deploy -a naiflohani-site --remote-only --ha=false"
   },
   "dependencies": {
     "gsap": "^3.13.0",

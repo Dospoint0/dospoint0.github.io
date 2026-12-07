@@ -1,0 +1,178 @@
+{
+  "atlas": {
+    "label": "Original optimized atlas",
+    "encoding": "rgb9e5",
+    "payload": {
+      "size": 1024,
+      "file": "../baked/atlas-0-night.bin.gz",
+      "bytes": 5092299,
+      "levels": [
+        {
+          "size": 1024,
+          "offset": 0,
+          "bytes": 4194304
+        },
+        {
+          "size": 512,
+          "offset": 4194304,
+          "bytes": 1048576
+        },
+        {
+          "size": 256,
+          "offset": 5242880,
+          "bytes": 262144
+        },
+        {
+          "size": 128,
+          "offset": 5505024,
+          "bytes": 65536
+        },
+        {
+          "size": 64,
+          "offset": 5570560,
+          "bytes": 16384
+        },
+        {
+          "size": 32,
+          "offset": 5586944,
+          "bytes": 4096
+        },
+        {
+          "size": 16,
+          "offset": 5591040,
+          "bytes": 1024
+        },
+        {
+          "size": 8,
+          "offset": 5592064,
+          "bytes": 256
+        },
+        {
+          "size": 4,
+          "offset": 5592320,
+          "bytes": 64
+        },
+        {
+          "size": 2,
+          "offset": 5592384,
+          "bytes": 16
+        },
+        {
+          "size": 1,
+          "offset": 5592400,
+          "bytes": 4
+        }
+      ]
+    },
+    "rect": [
+      0.00830078125,
+      0.00830078125,
+      0.9833984375,
+      0.9833984375
+    ]
+  },
+  "raw2k": {
+    "label": "Original 2048\u00b2 raw EXR",
+    "encoding": "rgba16f",
+    "payload": {
+      "file": "reference/front_wall_e3bec9a3_night.exr",
+      "bytes": 17235514,
+      "size": 2048
+    }
+  },
+  "raw4k": {
+    "label": "New 4096\u00b2 raw EXR",
+    "encoding": "rgba16f",
+    "payload": {
+      "size": 4096,
+      "file": "reference/wall_night_raw.exr",
+      "bytes": 70400842
+    }
+  },
+  "denoised4k": {
+    "label": "New 4096\u00b2 denoised EXR",
+    "encoding": "rgba16f",
+    "payload": {
+      "size": 4096,
+      "file": "reference/wall_night_denoised.exr",
+      "bytes": 67554915
+    }
+  },
+  "rgb4k": {
+    "label": "Native 4096\u00b2 denoised RGB9_E5",
+    "encoding": "rgb9e5",
+    "payload": {
+      "size": 4096,
+      "file": "wall_night_denoised-4096.bin.gz",
+      "bytes": 68826435,
+      "levels": [
+        {
+          "size": 4096,
+          "offset": 0,
+          "bytes": 67108864
+        },
+        {
+          "size": 2048,
+          "offset": 67108864,
+          "bytes": 16777216
+        },
+        {
+          "size": 1024,
+          "offset": 83886080,
+          "bytes": 4194304
+        },
+        {
+          "size": 512,
+          "offset": 88080384,
+          "bytes": 1048576
+        },
+        {
+          "size": 256,
+          "offset": 89128960,
+          "bytes": 262144
+        },
+        {
+          "size": 128,
+          "offset": 89391104,
+          "bytes": 65536
+        },
+        {
+          "size": 64,
+          "offset": 89456640,
+          "bytes": 16384
+        },
+        {
+          "size": 32,
+          "offset": 89473024,
+          "bytes": 4096
+        },
+        {
+          "size": 16,
+          "offset": 89477120,
+          "bytes": 1024
+        },
+        {
+          "size": 8,
+          "offset": 89478144,
+          "bytes": 256
+        },
+        {
+          "size": 4,
+          "offset": 89478400,
+          "bytes": 64
+        },
+        {
+          "size": 2,
+          "offset": 89478464,
+          "bytes": 16
+        },
+        {
+          "size": 1,
+          "offset": 89478480,
+          "bytes": 4
+        }
+      ],
+      "layout": "byte-delta"
+    }
+  }
+}

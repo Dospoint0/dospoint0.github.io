@@ -4,54 +4,81 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#12100c" />
-    <meta name="description" content="Explore Naif Lohani’s interactive attic portfolio." />
+    <meta name="description" content="Explore Naif Lohani’s interactive bunker portfolio." />
     <link rel="icon" href="data:," />
-    <title>The Attic — Naif Lohani</title>
+    <title>The Bunker — Naif Lohani</title>
   </head>
   <body>
     <main id="app">
       <div id="scene-shell">
         <canvas
           id="room"
-          aria-label="The attic worktable. Select an object or use the object index."
+          aria-label="The bunker worktable. Select an object or use the room menu."
         ></canvas>
         <header>
-          <h1>The Attic<span>Naif Lohani / Portfolio</span></h1>
-          <button id="index" aria-haspopup="dialog" aria-controls="directory" aria-expanded="false">
-            Object index
-          </button>
+          <h1>The Bunker<span>Naif Lohani / Portfolio</span></h1>
+          <div class="room-controls">
+            <button id="legend" aria-pressed="true" aria-controls="markers">Scene Legend</button>
+            <button id="room-menu" aria-label="Room menu" title="Room menu" aria-haspopup="dialog"
+              aria-controls="directory" aria-expanded="false"><span aria-hidden="true"></span></button>
+          </div>
         </header>
-        <nav id="markers" aria-label="Objects in the attic"></nav>
-        <div id="display" hidden></div>
+        <nav id="markers" aria-label="Objects in the bunker"></nav>
+        <div id="display" class="bunker-screen" hidden></div>
         <footer>
-          <span id="caption" role="status">Opening the attic…</span
-          ><span id="notebook-pages" hidden
-            ><button id="previous-page">Previous page</button> <button id="next-page">Next page</button></span
-          ><button id="read-note" hidden>Read full résumé</button
+          <span id="caption" role="status">Opening the bunker…</span
+          >
+          <button id="read-note" hidden>Open dossier</button
+          ><a id="scene-destination" target="_blank" rel="noopener noreferrer" hidden></a
           ><button id="home" hidden>Back to room</button>
         </footer>
       </div>
-      <dialog id="directory" aria-labelledby="index-title">
+      <section id="projector" aria-label="Film credits">
+        <button id="credits-pull" type="button" aria-expanded="false" aria-controls="credits-screen"
+          title="Drag up or double-click for credits">Credits</button>
+        <div id="credits-screen" inert>
+          <div id="credits-reel" tabindex="0" aria-label="Scrolling asset credits" role="region"></div>
+          <div class="projector-case"><button id="credits-play" type="button">Pause roll</button></div>
+        </div>
+      </section>
+      <dialog id="directory" aria-labelledby="menu-title">
         <div class="heading">
-          <h2 id="index-title">Object index</h2>
-          <button data-close aria-label="Close index">Close</button>
+          <h2 id="menu-title">Room menu</h2>
+          <button data-close aria-label="Close room menu">Close</button>
         </div>
         <nav id="list" aria-label="Select an object"></nav>
         <label class="volume">Volume <input id="volume" type="range" min="0" max="1" step=".01" /></label>
+        <div id="diffuse-lighting-preview" class="lighting-preview" hidden>
+          <button id="baked-lighting" type="button" aria-pressed="false">Baked floor and wall</button>
+          <span id="baked-lighting-status" role="status">Real-time lighting.</span>
+        </div>
         <div class="links">
-          <a href="https://foundry.naiflohani.com/">Foundry</a
-          ><a href="https://github.com/Dospoint0">GitHub</a
+          <a id="lighting-mode"></a>
+          <a href="https://github.com/Dospoint0">GitHub</a
           ><a href="https://www.linkedin.com/in/naif-lohani-201076259">LinkedIn</a
           ><a href="https://dospoint0.github.io/scheduler/">Scheduler</a>
         </div>
       </dialog>
-      <dialog id="note" aria-label="Full résumé">
-        <button data-close autofocus>Close résumé</button>
-        <article id="resume-transcript"></article>
+      <dialog id="note" class="dossier" aria-labelledby="dossier-title">
+        <header class="paper-heading">
+          <div><span class="classification">Classified</span><h2 id="dossier-title">Personnel dossier</h2></div>
+          <button data-close autofocus>Close dossier</button>
+        </header>
+        <div class="dossier-folder">
+          <div class="dossier-tabs" role="tablist" aria-label="Dossier sections" aria-orientation="vertical">
+            <button id="previous-page" type="button" role="tab" aria-selected="true" aria-controls="dossier-resume">Résumé</button>
+            <button id="next-page" type="button" role="tab" aria-selected="false" aria-controls="dossier-report" tabindex="-1">About me</button>
+          </div>
+          <section id="dossier-resume" role="tabpanel" aria-labelledby="previous-page" tabindex="0"><h3>Résumé</h3><article id="resume-transcript"></article></section>
+          <section id="dossier-report" role="tabpanel" aria-labelledby="next-page" tabindex="0" hidden><h3>About me</h3><article id="report-transcript"></article></section>
+        </div>
+      </dialog>
+      <dialog id="letter" class="letter" aria-labelledby="letter-title">
+        <header class="paper-heading"><h2 id="letter-title">Correspondence</h2><button data-close>Close letter</button></header>
+        <form id="letter-form"></form>
       </dialog>
       <noscript
-        >Explore <a href="https://foundry.naiflohani.com/">Foundry</a>,
-        <a href="https://github.com/Dospoint0">GitHub</a>,
+        >Explore <a href="https://github.com/Dospoint0">GitHub</a>,
         <a href="https://www.linkedin.com/in/naif-lohani-201076259">LinkedIn</a> or the
         <a href="https://dospoint0.github.io/scheduler/">scheduler</a>.</noscript
       >

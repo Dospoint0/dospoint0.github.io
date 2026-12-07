@@ -1,0 +1,78 @@
+#app[data-renderer='projection'] #scene-shell {
+  background: #12100c;
+}
+
+.portfolio-projection-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(100%, 177.7778dvh);
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+}
+
+.portfolio-projection-stage > img,
+.portfolio-projection-stage > #room {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.portfolio-projection-stage > img {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+}
+
+.portfolio-projection-stage.static {
+  pointer-events: none;
+}
+
+#app[data-renderer='projection'] #scene-shell > footer {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+#app[data-renderer='projection'] #scene-shell > footer #caption {
+  max-width: 100%;
+}
+
+.portfolio-projection-stage .marker[data-object='desk_lamp'] {
+  --lean: 10deg; /* Keep the raised label inside the left edge of the frame. */
+}
+
+.portfolio-projection-stage .marker.tip-below {
+  --direction: 1;
+  --tip-y: 0%;
+  --joint: 0%;
+}
+
+/* Keep close-up callouts interactive, without putting the computer marker over the site. */
+#app[data-renderer='projection'][data-focus] #markers:not(.without-tips) .marker-tip { display: block; }
+#app[data-focus='computer_screen'] .marker[data-object='computer_screen'] {
+  --rise: 1.9rem;
+  --lean: -40deg;
+}
+
+.portfolio-projection-stage:has(#display:not([hidden])) #markers {
+  z-index: 3;
+}
+
+#app[data-focus='computer_screen'] #display {
+  box-shadow: 0 0 1.5rem #b6b467aa, inset 0 0 1rem #b6b46755;
+}
+
+.portfolio-quality {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-block: 1rem;
+}
+
+.portfolio-quality output {
+  flex-basis: 100%;
+  color: var(--quiet);
+  font-size: 0.85rem;
+}

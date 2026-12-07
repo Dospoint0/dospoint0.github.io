@@ -1,0 +1,56 @@
+name: Deploy portfolio to GitHub Pages
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Read Pages configuration
+        id: pages
+        uses: actions/configure-pages@v5
+      - run: npm ci
+      - name: Build and check the production site
+        env:
+          # configure-pages returns an empty path for root sites, or /repo for project sites.
+          VITE_BASE: ${{ steps.pages.outputs.base_path }}/
+          VITE_BUSINESS_EMAIL: ${{ vars.VITE_BUSINESS_EMAIL }}
+          VITE_INTERACTIVE_RESUME_URL: ${{ vars.VITE_INTERACTIVE_RESUME_URL }}
+          VITE_PRAYER_TIMES_URL: ${{ vars.VITE_PRAYER_TIMES_URL }}
+        run: |
+          npm run build
+          node scripts/check-projection-build.mjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

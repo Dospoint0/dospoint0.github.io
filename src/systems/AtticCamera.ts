@@ -1,8 +1,8 @@
 import { MathUtils, PerspectiveCamera, Quaternion, Vector2, Vector3, type Object3D } from 'three';
 
-export type ObjectId = 'picture' | 'clock' | 'notebook' | 'laptop' | 'radio';
+export type ObjectId = 'wall_clock' | 'desk_lamp' | 'clipboard' | 'computer_screen' | 'radio' | 'mail' | 'calendar';
 
-export type FocusId = Exclude<ObjectId, 'clock' | 'radio'>;
+export type FocusId = Exclude<ObjectId, 'desk_lamp' | 'radio'>;
 
 /** Analytic critically damped response. Retargeting keeps both position and velocity. */
 class PoseSpring {
@@ -35,11 +35,15 @@ export class AtticCamera {
 
   constructor(root: Object3D) {
     this.home = root.getObjectByName('CAM_home') as PerspectiveCamera;
-    for (const id of ['picture', 'notebook', 'laptop'] as const) {
-      this.poses.set(
-        id,
-        root.getObjectByName('CAM_focus_' + (id === 'laptop' ? 'display' : id)) as PerspectiveCamera,
-      );
+    const cameras = {
+      wall_clock: 'CAM_poster',
+      clipboard: 'CAM_clipboard',
+      computer_screen: 'CAM_screen',
+      calendar: 'CAM_calendar',
+      mail: 'CAM_mail',
+    } satisfies Record<FocusId, string>;
+    for (const id of Object.keys(cameras) as FocusId[]) {
+      this.poses.set(id, root.getObjectByName(cameras[id]) as PerspectiveCamera);
     }
   }
 
@@ -50,7 +54,7 @@ export class AtticCamera {
     const aspect = this.camera.aspect;
     // Preserve the authored composition in landscape. Broaden the vertical
     // field on portrait screens to retain a usable horizontal field of view.
-    const frameAspect = this.focus === 'laptop' ? 1.47 : 1.66;
+    const frameAspect = source.aspect;
     const fov = MathUtils.radToDeg(
       2 * Math.atan(Math.tan(MathUtils.degToRad(source.fov / 2)) * Math.max(1, frameAspect / aspect)),
     );

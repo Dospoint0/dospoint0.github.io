@@ -4,9 +4,7 @@ import {
   MathUtils,
   Mesh,
   MeshStandardMaterial,
-  PlaneGeometry,
-  TextureLoader,
-  SRGBColorSpace,
+  MeshBasicMaterial,
   Vector4,
   type Object3D,
   type IUniform,
@@ -14,7 +12,6 @@ import {
 import { appearance } from '../config/appearance';
 import { assetUrl } from '../core/urls';
 
-import { NotebookResume } from './NotebookResume';
 
 function makeMask(width: number, height: number) {
   const canvas = document.createElement('canvas');
@@ -27,18 +24,9 @@ function makeMask(width: number, height: number) {
   return { canvas, context, texture };
 }
 
-const inkOnPaper = /* glsl */ `
-  // Only the exposed top sheet uses this interior rectangle in the binder atlas.
-  vec2 sheet = (vAtticUV - vec2(.018, .391)) / vec2(.274, .363);
-  if (all(greaterThanEqual(sheet, vec2(0.))) && all(lessThanEqual(sheet, vec2(1.)))) {
-    float ink = texture2D(uSheetInk, sheet).a;
-    diffuseColor.rgb *= mix(vec3(1.), vec3(.070, .055, .039), ink);
-  }
-`;
-
 const paintOnWall = /* glsl */ `
-  // The wall faces +X. Independent world coordinates leave its tiled maps intact.
-  vec2 stencil = .5 - (vAtticWorld.zy - uPaintRect.xy) / uPaintRect.zw;
+  // World coordinates leave the existing brick UVs intact.
+  vec2 stencil = .5 + (vec2(vAtticWorld.x, -vAtticWorld.y) - uPaintRect.xy) / uPaintRect.zw;
   if (all(greaterThan(stencil, vec2(0.))) && all(lessThan(stencil, vec2(1.)))) {
     float glyph = texture2D(uStencil, stencil).a;
     // Opaque mineral pigment on the high spots. The masonry map supplies
@@ -81,7 +69,6 @@ interface SurfacePatch {
 /** Composites pigment into the imported PBR pipeline before its lighting pass. */
 export class AtticSurfaces {
   private readonly stencil = makeMask(1536, 384);
-  private readonly sheet = makeMask(768, 1017);
   private readonly opacity = { value: 0 };
   private readonly dye = { value: new Color('#b6b467') };
   private readonly tints = new Map<string, IUniform<number>>();
@@ -91,50 +78,30 @@ export class AtticSurfaces {
   private drawnLabel = '';
   private disposed = false;
 
-  private readonly painting = new Mesh(
-    new PlaneGeometry(0.3639014, 0.270063),
-    new MeshStandardMaterial({ roughness: 0.94 }),
-  );
-  readonly resume: NotebookResume;
-
-  constructor(root: Object3D, transcript: HTMLElement) {
-    this.resume = new NotebookResume(this.sheet.context, transcript);
-    // The earlier canvas dimensions and pose are local to NAV_picture.
-    // Its parent flips the vertical axis; rotate the upright JPEG into that frame.
-    this.painting.name = 'attic_painting_surface';
-    this.painting.position.set(-0.00246, -0.000338, 0.000125);
-    this.painting.rotation.set(0, Math.PI / 2 - 0.000206, Math.PI);
-    root.getObjectByName('NAV_picture')!.add(this.painting);
-    this.painting.updateWorldMatrix(true, false);
-    for (const id of ['picture', 'clock', 'laptop', 'notebook', 'radio']) {
+  constructor(root: Object3D) {
+    for (const id of ['desk_lamp', 'computer_screen', 'clipboard', 'radio', 'mail', 'calendar', 'wall_clock']) {
       const strength = { value: 0 };
       this.tints.set(id, strength);
-      const seen = new Set<MeshStandardMaterial>();
+      const seen = new Set<MeshStandardMaterial | MeshBasicMaterial>();
       root.getObjectByName(`NAV_${id}`)?.traverse((mesh) => {
         if (!(mesh instanceof Mesh)) return;
         const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         for (const material of materials) {
-          if (!(material instanceof MeshStandardMaterial) || seen.has(material)) continue;
+          if (!(material instanceof MeshStandardMaterial || material instanceof MeshBasicMaterial) || seen.has(material)) continue;
           seen.add(material);
           const patch: SurfacePatch = {
             key: 'tint',
             declarations: 'uniform vec3 uDye; uniform float uTint;',
             surface: groupTint,
-            reflected: brushedReflection,
+            reflected: material instanceof MeshStandardMaterial ? brushedReflection : undefined,
             uniforms: { uDye: this.dye, uTint: strength },
           };
-          if (material.name === 'binder_notebook') {
-            patch.key += '-sheet';
-            patch.declarations += 'uniform sampler2D uSheetInk;';
-            patch.surface = inkOnPaper + groupTint;
-            patch.uniforms.uSheetInk = { value: this.sheet.texture };
-          }
           this.patch(material, patch);
         }
       });
     }
-    const wall = root.getObjectByName('WALL_TEXT');
-    if (wall instanceof Mesh && wall.material instanceof MeshStandardMaterial) {
+    const wall = root.getObjectByName('front_wall');
+    if (wall instanceof Mesh && (wall.material instanceof MeshStandardMaterial || wall.material instanceof MeshBasicMaterial)) {
       this.patch(wall.material, {
         key: 'wall',
         surface: paintOnWall,
@@ -145,20 +112,14 @@ export class AtticSurfaces {
           uStencilOpacity: this.opacity,
           uPaintColor: { value: new Color(appearance.wall.color) },
           uPaintRect: {
-            value: new Vector4(
-              appearance.wall.centerZ,
-              appearance.wall.centerY,
-              appearance.wall.width,
-              appearance.wall.height,
-            ),
+            value: new Vector4(0, -1.36, 0.68, 0.14),
           },
         },
       });
     }
-    this.showPage(1);
   }
 
-  private patch(material: MeshStandardMaterial, patch: SurfacePatch): void {
+  private patch(material: MeshStandardMaterial | MeshBasicMaterial, patch: SurfacePatch): void {
     const previous = material.onBeforeCompile;
     const previousKey = material.customProgramCacheKey;
     const cacheKey = previousKey.call(material) + '/attic/' + patch.key;
@@ -174,7 +135,7 @@ export class AtticSurfaces {
         );
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\n' + varying + patch.declarations)
-        .replace('#include <map_fragment>', '#include <map_fragment>\n' + patch.surface)
+        .replace('#include <color_fragment>', '#include <color_fragment>\n' + patch.surface)
         .replace('#include <opaque_fragment>', (patch.reflected ?? '') + '\n#include <opaque_fragment>');
     };
     material.customProgramCacheKey = () => cacheKey;
@@ -197,26 +158,7 @@ export class AtticSurfaces {
       .catch(() => {
         /* Canvas uses the heavy system fallback. */
       });
-    const image = new TextureLoader()
-      .loadAsync(assetUrl('images/painting.jpg'))
-      .then((texture) => {
-        if (this.disposed) {
-          texture.dispose();
-          return;
-        }
-        texture.colorSpace = SRGBColorSpace;
-        this.painting.material.map = texture;
-        this.painting.material.needsUpdate = true;
-      })
-      .catch(() => {
-        this.painting.visible = false;
-      });
-    await Promise.all([font, image]);
-  }
-
-  showPage(number: number) {
-    this.resume.draw(number);
-    this.sheet.texture.needsUpdate = true;
+    await font;
   }
 
   private writeStencil(text: string): void {
@@ -273,6 +215,5 @@ export class AtticSurfaces {
     this.disposed = true;
     this.restorers.forEach((restore) => restore());
     this.stencil.texture.dispose();
-    this.sheet.texture.dispose();
   }
 }

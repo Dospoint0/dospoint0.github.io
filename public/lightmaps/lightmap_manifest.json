@@ -1,0 +1,44 @@
+{
+  "type": "diffuse_lightmap",
+  "direct": true,
+  "indirect": true,
+  "includes_base_color": false,
+  "color_space": "linear",
+  "resolution": 2048,
+  "states": {
+    "day": {
+      "Global": true,
+      "desk_lamp_light": false,
+      "screen_illumination": true,
+      "radio_screen_illumination": true,
+      "wall_light": true,
+      "wall_light_left": true
+    },
+    "night": {
+      "Global": true,
+      "desk_lamp_light": true,
+      "screen_illumination": true,
+      "radio_screen_illumination": true,
+      "wall_light": false,
+      "wall_light_left": false
+    }
+  },
+  "objects": {
+    "floor": {
+      "uv_name": "LightmapUV",
+      "uv_index": 2,
+      "textures": {
+        "day": "floor_day.exr",
+        "night": "floor_night.exr"
+      }
+    },
+    "front_wall": {
+      "uv_name": "LightmapUV",
+      "uv_index": 2,
+      "textures": {
+        "day": "front_wall_day.exr",
+        "night": "front_wall_night.exr"
+      }
+    }
+  }
+}
