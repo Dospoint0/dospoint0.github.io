@@ -4,7 +4,7 @@ import { GithubFeed } from './GithubFeed';
 const destinations = {
   GitHub: 'https://github.com/Dospoint0',
   LinkedIn: 'https://www.linkedin.com/in/naif-lohani-201076259',
-  Scheduler: 'https://dospoint0.github.io/scheduler/',
+  Scheduler: 'https://naiflohani.com/scheduler/',
 } as const;
 type Page = 'Desktop' | 'Contact me' | keyof typeof destinations;
 

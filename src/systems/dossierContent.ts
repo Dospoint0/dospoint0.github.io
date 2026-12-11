@@ -1,7 +1,7 @@
 import { assetUrl } from '../core/urls';
 import { inline } from './markdownInline';
 
-export const portfolioWebsite = 'https://dospoint0.github.io/Portfolio/';
+export const portfolioWebsite = 'https://naiflohani.com/Portfolio/';
 
 function showPortfolioFallback(article: HTMLElement, text: string) {
   const link = document.createElement('a');

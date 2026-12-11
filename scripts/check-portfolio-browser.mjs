@@ -169,7 +169,7 @@ try {
   await activate('#list [data-object=clipboard]');
   await page(`await wait(()=>!el('#read-note').hidden,'Clipboard focus');`);
   await activate('#read-note');
-  assert.equal(await page(`return Boolean(el('#note').open && (el('#resume-transcript').textContent.includes('Naif') || el('#resume-transcript a[href*="github.io/Portfolio"]')));`), true);
+  assert.equal(await page(`return Boolean(el('#note').open && (el('#resume-transcript').textContent.includes('Naif') || el('#resume-transcript a[href*="naiflohani.com/Portfolio"]')));`), true);
   await page(`const tab=el('#previous-page');tab.focus();tab.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
     if(el('#dossier-report').hidden || !el('#dossier-resume').hidden || el('#next-page').getAttribute('aria-selected')!=='true' ||
       el('#next-page').textContent.trim()!=='About me' || document.activeElement!==el('#next-page'))throw Error('About me tab');
@@ -182,7 +182,7 @@ try {
   await page(`await wait(()=>el('#caption').textContent.startsWith('Choose'),'Escape back');`);
   await page(`focus('computer_screen'); await wait(()=>el('#caption').textContent==='My portfolio','Terminal');
     if (window.__projectionRoom?.motion.destination && window.__projectionRoom.motion.destination!=='CAM_terminal') throw Error('terminal camera');
-    const url='https://dospoint0.github.io/Portfolio/';
+    const url='https://naiflohani.com/Portfolio/';
     if(el('#display').hidden||el('#display iframe')?.src!==url||el('#scene-destination').hidden||el('#scene-destination').href!==url)throw Error('Portfolio screen and new-tab link');
     const terminalTip=el('#markers [data-object=computer_screen] .marker-tip');
     if(terminalTip.textContent!=='My portfolio'||getComputedStyle(terminalTip).display==='none'||terminalTip.parentElement.hidden)throw Error('Computer close-up tooltip');
@@ -200,7 +200,7 @@ try {
     const canvas=el('#room'),r=canvas.getBoundingClientRect();
     for(const event of ['pointerdown','pointerup']) canvas.dispatchEvent(new PointerEvent(event,{isPrimary:true,pointerId:1,button:0,
       clientX:r.left+r.width*.55,clientY:r.top+r.height*.495}));
-    if(launches.length!==1||launches[0][0]!==el('#scene-destination').href||!launches[0][0].includes('dospoint0.github.io/scheduler'))
+    if(launches.length!==1||launches[0][0]!==el('#scene-destination').href||!launches[0][0].includes('naiflohani.com/scheduler'))
       throw Error('Second click on calendar did not open the scheduler');
     await back();
     focus('mail'); await wait(()=>el('#letter').open,'Mail dialog');
@@ -311,7 +311,7 @@ try {
     focus('clipboard');
     // Over a real network (e.g. the deployed site) the dossier fetch may still be in flight here.
     return Boolean(await wait(()=>el('#note').open&&(el('#resume-transcript').textContent.includes('Naif')||
-      el('#resume-transcript a[href*="github.io/Portfolio"]')),'Dossier fallback content'));`),true);
+      el('#resume-transcript a[href*="naiflohani.com/Portfolio"]')),'Dossier fallback content'));`),true);
   console.log('Failed loads, cancelled quality changes, texture disposal, GPU cap, and accessible fallback passed.');
   assert.deepEqual(errors,[]);
 } finally {

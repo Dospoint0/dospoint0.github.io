@@ -16,7 +16,7 @@ import { deriveTerminalCamera, terminalCameraName } from './terminalCamera';
 import './portfolio.css';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const scheduler = 'https://dospoint0.github.io/scheduler/';
+const scheduler = 'https://naiflohani.com/scheduler/';
 const prayer = readInteractiveResumeUrl(import.meta.env.VITE_PRAYER_TIMES_URL);
 const roomHint = 'Choose an object on the worktable.';
 const qualityKey = 'bunker:projection-quality';

@@ -40,7 +40,7 @@ const objects = {
   calendar: ['Calendar', 'Open scheduler'],
 } as const;
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const schedulerUrl = 'https://dospoint0.github.io/scheduler/';
+const schedulerUrl = 'https://naiflohani.com/scheduler/';
 const deskLampInteractive = false;
 
 function externalUrl(value: string | undefined): string | undefined {

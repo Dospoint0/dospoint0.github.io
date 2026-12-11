@@ -252,7 +252,7 @@ try {
   for (const [app, host] of [
     ['GitHub', 'github.com'],
     ['LinkedIn', 'www.linkedin.com'],
-    ['Scheduler', 'dospoint0.github.io'],
+    ['Scheduler', 'naiflohani.com'],
   ]) {
     await click('.crt-launchers [aria-label="' + app + '"]');
     assert.equal(await evaluate("document.querySelector('.crt-profile a').hostname"), host);

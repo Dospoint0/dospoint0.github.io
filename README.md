@@ -77,7 +77,7 @@ Local recovery refs `refs/checkpoints/pre-projection/{base,index,worktree}` pres
 | Object | Action |
 | --- | --- |
 | Envelopes | Move to the mail camera and open the letter form. |
-| Computer | Move to the curved CRT close-up, which embeds [my portfolio](https://dospoint0.github.io/Portfolio/). Select the computer again or use **Open my portfolio in a new tab** when embedding is unavailable. |
+| Computer | Move to the curved CRT close-up, which embeds [my portfolio](https://naiflohani.com/Portfolio/). Select the computer again or use **Open my portfolio in a new tab** when embedding is unavailable. |
 | Clipboard | Read the stamped dossier on the table, or open the folder at the dossier camera. The dialog uses **Résumé** and **About me** side tabs. |
 | Calendar | Show the visitor's local date. The first selection moves to the calendar camera. Select the calendar again or use **Open scheduler** to open the site in a new tab. |
 | Desk lamp | Switch the whole room between the two baked lighting states; surrounding wall fixtures are not independent switches. The marker and tooltip say **Light Mode** or **Night Mode**. |

@@ -12,7 +12,7 @@ The production portfolio is a static Vite build. Pages serves the HTML, bundled 
 
 ## Contact form
 
-Pages cannot execute a form backend. The existing letter sends directly from the browser to Formward. Add `https://dospoint0.github.io` (no `/attic/`) to the form provider’s allowed origins before testing. If moving to a custom domain, allow that HTTPS origin too. Verify an intentional test submission in both the provider dashboard and the recipient inbox; a working Pages deployment does not establish that mail is delivered. See [CONTACT_SETUP.md](CONTACT_SETUP.md).
+Pages cannot execute a form backend. The existing letter sends directly from the browser to Formward. Add `https://naiflohani.com` (origin only, no path) to the form provider’s allowed origins before testing. Verify an intentional test submission in both the provider dashboard and the recipient inbox; a working Pages deployment does not establish that mail is delivered. See [CONTACT_SETUP.md](CONTACT_SETUP.md).
 
 ## Reproduce the project-site build locally
 
