@@ -308,8 +308,10 @@ try {
     localStorage.setItem('bunker:projection-quality','low');`);
   await open('test-fail-glb');
   assert.equal(await page(`await wait(()=>el('#app').dataset.ready==='fallback','Broken GLB fallback');
-    focus('clipboard');return Boolean(el('#note').open&&(el('#resume-transcript').textContent.includes('Naif')||
-      el('#resume-transcript a[href*="github.io/Portfolio"]')));`),true);
+    focus('clipboard');
+    // Over a real network (e.g. the deployed site) the dossier fetch may still be in flight here.
+    return Boolean(await wait(()=>el('#note').open&&(el('#resume-transcript').textContent.includes('Naif')||
+      el('#resume-transcript a[href*="github.io/Portfolio"]')),'Dossier fallback content'));`),true);
   console.log('Failed loads, cancelled quality changes, texture disposal, GPU cap, and accessible fallback passed.');
   assert.deepEqual(errors,[]);
 } finally {
