@@ -1,20 +1,10 @@
 // Run after a normal npm run build (without VITE_PROJECTION_DIAGNOSTICS).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile, readdir, stat } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { productionAssets as required } from './production-assets.mjs';
 
-const required = [
-  'projection/camera.json', 'projection/interactive.optimized.glb',
-  ...['day', 'night'].flatMap(state => ['2k', '4k', '6k'].map(tier => `projection/${state}_${tier}.webp`)),
-  ...['crt_on', 'static', 'tick', 'tuned_chime', 'ui_click', 'ui_hover'].map(name => `audio/${name}.wav`),
-  'fonts/punk-kid.ttf', 'fonts/punk-kid-license.txt', 'images/painting.jpg',
-  'markdowns/Intelligence Report.md',
-];
-const optionalResume = 'markdowns/Resume- Software Engineering.md';
-if (await stat(join('public', optionalResume)).catch((error) => {
-  if (error.code !== 'ENOENT') throw error;
-})) required.push(optionalResume);
 const allowed = new Set([...required, 'index.html', '404.html', '.nojekyll']);
 async function files(dir, prefix = '') {
   const result = [];

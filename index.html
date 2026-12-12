@@ -65,11 +65,11 @@
           <button data-close autofocus>Close dossier</button>
         </header>
         <div class="dossier-folder">
-          <div class="dossier-tabs" role="tablist" aria-label="Dossier sections" aria-orientation="vertical">
+          <div class="dossier-tabs" role="tablist" aria-label="Dossier sections">
             <button id="previous-page" type="button" role="tab" aria-selected="true" aria-controls="dossier-resume">Résumé</button>
             <button id="next-page" type="button" role="tab" aria-selected="false" aria-controls="dossier-report" tabindex="-1">About me</button>
           </div>
-          <section id="dossier-resume" role="tabpanel" aria-labelledby="previous-page" tabindex="0"><h3>Résumé</h3><article id="resume-transcript"></article></section>
+          <section id="dossier-resume" role="tabpanel" aria-labelledby="previous-page" tabindex="0"><div class="dossier-page-head"><h3>Résumé</h3><a class="dossier-download" href="resume/Naif-Lohani-Resume.pdf" download="Naif-Lohani-Resume.pdf">Download PDF</a></div><article id="resume-transcript"></article></section>
           <section id="dossier-report" role="tabpanel" aria-labelledby="next-page" tabindex="0" hidden><h3>About me</h3><article id="report-transcript"></article></section>
         </div>
       </dialog>

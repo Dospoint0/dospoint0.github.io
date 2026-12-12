@@ -16,6 +16,7 @@ import {
 } from 'three';
 import { loadAttic } from './core/atticAssets';
 import { FrameLoop } from './core/loop';
+import { defaultPrayerTimesUrl } from './core/urls';
 import { AtticCamera, type ObjectId, type FocusId } from './systems/AtticCamera';
 import { AudioManager } from './systems/AudioManager';
 import { LetterForm } from './systems/LetterForm';
@@ -52,7 +53,7 @@ function externalUrl(value: string | undefined): string | undefined {
   }
 }
 
-const prayerUrl = externalUrl(import.meta.env.VITE_PRAYER_TIMES_URL);
+const prayerUrl = externalUrl(import.meta.env.VITE_PRAYER_TIMES_URL) ?? defaultPrayerTimesUrl;
 const resumeUrl = externalUrl(import.meta.env.VITE_INTERACTIVE_RESUME_URL);
 const idleHint = 'Choose an object on the worktable.';
 
@@ -517,8 +518,8 @@ export class AtticApp {
     } else if (id === 'clipboard') {
       el('read-note').hidden = false;
     } else if (id === 'wall_clock') {
-      this.caption.textContent = prayerUrl ? 'Prayer times' : 'Prayer times link pending';
-      if (prayerUrl) this.offerDestination(prayerUrl, 'Open prayer times');
+      this.caption.textContent = 'Prayer times';
+      this.offerDestination(prayerUrl, 'Open prayer times');
     } else if (id === 'computer_screen') {
       if (resumeUrl) {
         this.screen?.open(resumeUrl);

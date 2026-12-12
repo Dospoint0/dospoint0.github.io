@@ -31,6 +31,10 @@ export class AudioManager {
   private muted = false;
   private lastHoverAt = 0;
   private lastClickAt = 0;
+  private lastCueAt = -Infinity;
+  private readonly lastSlotAt = new Map<AudioSlotName, number>();
+  private readonly unlockListeners = new Set<() => void>();
+  private clock: { timer: number; scheduled: number; volume: number; sources: Set<AudioBufferSourceNode> } | null = null;
   private disposed = false;
   private readonly onFirstGesture = (): void => {
     void this.unlock();
@@ -85,8 +89,16 @@ export class AudioManager {
     } catch {
       return;
     }
+    const first = !this.unlocked;
     this.unlocked = true;
     if (audioConfig.preloadAfterGesture) void this.preloadAll();
+    if (first) for (const listener of this.unlockListeners) listener();
+  }
+
+  /** Called once the context first runs (after a user gesture); ambience starts from here. */
+  onUnlock(listener: () => void): () => void {
+    this.unlockListeners.add(listener);
+    return () => this.unlockListeners.delete(listener);
   }
 
   setMuted(muted: boolean): void {
@@ -111,14 +123,17 @@ export class AudioManager {
   async preloadAll(): Promise<void> {
     if (!this.unlocked) return;
     await Promise.all(
-      (Object.keys(audioConfig.slots) as AudioSlotName[]).map((slot) => this.load(slot)),
+      (Object.keys(audioConfig.slots) as AudioSlotName[])
+        .filter((slot) => (audioConfig.slots[slot] as AudioSlotConfig).preload !== false)
+        .map((slot) => this.load(slot)),
     );
   }
 
-  async play(slot: AudioSlotName, options: { volumeScale?: number; playbackRate?: number } = {}): Promise<void> {
-    if (!this.unlocked || !this.ctx || !this.master || this.disposed) return;
+  /** Resolves to the cue's duration in seconds (0 when silent or unavailable). */
+  async play(slot: AudioSlotName, options: { volumeScale?: number; playbackRate?: number } = {}): Promise<number> {
+    if (!this.unlocked || !this.ctx || !this.master || this.disposed) return 0;
     const buffer = await this.load(slot);
-    if (!buffer || !this.ctx || !this.master) return;
+    if (!buffer || !this.ctx || !this.master) return 0;
     const config = audioConfig.slots[slot];
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
@@ -136,6 +151,23 @@ export class AudioManager {
       gain.disconnect();
     };
     source.start();
+    return buffer.duration / source.playbackRate.value;
+  }
+
+  /**
+   * Hover/feedback cue with per-slot cooldown (config `cooldownMs`) and a short global gap,
+   * so sweeping the pointer across the desk never stacks sounds. Slight pitch variation keeps
+   * repeats from sounding mechanical.
+   */
+  playCued(slot: AudioSlotName, volumeScale = 1): boolean {
+    if (!this.unlocked || this.muted || this.disposed) return false;
+    const now = performance.now();
+    const cooldown = (audioConfig.slots[slot] as AudioSlotConfig).cooldownMs ?? 600;
+    if (now - (this.lastSlotAt.get(slot) ?? -Infinity) < cooldown || now - this.lastCueAt < audioConfig.ui.cueGapMs) return false;
+    this.lastSlotAt.set(slot, now);
+    this.lastCueAt = now;
+    void this.play(slot, { volumeScale, playbackRate: 0.95 + Math.random() * 0.1 });
+    return true;
   }
 
   async startLoop(slot: AudioSlotName, volumeScale = 1): Promise<void> {
@@ -159,7 +191,8 @@ export class AudioManager {
     gain.gain.linearRampToValueAtTime(base, this.ctx.currentTime + 0.25);
     source.connect(gain);
     gain.connect(this.master);
-    source.start();
+    // A random entry point keeps repeat visits (and multiple loops) from lining up.
+    source.start(0, config.loop ? Math.random() * buffer.duration : 0);
     this.loops.set(slot, { source, gain, volume: base });
   }
 
@@ -219,6 +252,66 @@ export class AudioManager {
     }
   }
 
+  /**
+   * Schedule a tick/tock on every wall-clock second, on the AudioContext clock, so the sound
+   * lands with the second hand (which steps on the same boundary) instead of drifting with timers.
+   */
+  startClockTicks(volumeScale = 1): void {
+    if (!this.unlocked || !this.ctx || this.disposed) return;
+    if (this.clock) { this.setClockVolume(volumeScale); return; }
+    const clock = this.clock = { timer: 0, scheduled: 0, volume: volumeScale, sources: new Set<AudioBufferSourceNode>() };
+    void Promise.all([this.load('clock_tick'), this.load('clock_tock')]).then(([tick, tock]) => {
+      if (this.clock !== clock || !tick || !tock) return;
+      const pump = () => {
+        const ctx = this.ctx;
+        if (this.clock !== clock || !ctx || !this.master) return;
+        // Map wall-clock milliseconds onto the context timeline using the output timestamp when available.
+        const stamp = typeof ctx.getOutputTimestamp === 'function' ? ctx.getOutputTimestamp() : undefined;
+        const perfNow = performance.now();
+        const ctxNow = stamp?.contextTime !== undefined && stamp.performanceTime
+          ? stamp.contextTime + (perfNow - stamp.performanceTime) / 1000
+          : ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0); // what is audible right now
+        const wallNow = Date.now();
+        // The hands repaint on the frame after the boundary; aim the transient ~12 ms later.
+        for (let second = Math.max(clock.scheduled + 1, Math.ceil(wallNow / 1000)); second * 1000 < wallNow + 1400; second++) {
+          const at = ctxNow + (second * 1000 + 12 - wallNow) / 1000;
+          clock.scheduled = second;
+          if (at < ctx.currentTime + 0.005) continue;
+          const source = ctx.createBufferSource();
+          source.buffer = second % 2 ? tock : tick;
+          const gain = ctx.createGain();
+          const slot = second % 2 ? 'clock_tock' : 'clock_tick';
+          gain.gain.value = audioConfig.slots[slot].volume * clock.volume * (0.94 + Math.random() * 0.06);
+          source.connect(gain).connect(this.master);
+          clock.sources.add(source);
+          source.onended = () => { clock.sources.delete(source); source.disconnect(); gain.disconnect(); };
+          source.start(at);
+        }
+        clock.timer = window.setTimeout(pump, 400);
+      };
+      pump();
+    });
+  }
+
+  setClockVolume(volumeScale: number): void {
+    if (this.clock) this.clock.volume = volumeScale; // applies from the next scheduled tick
+  }
+
+  stopClockTicks(): void {
+    const clock = this.clock;
+    if (!clock) return;
+    this.clock = null;
+    clearTimeout(clock.timer);
+    for (const source of clock.sources) {
+      try { source.stop(); } catch { /* already stopped */ }
+    }
+    clock.sources.clear();
+  }
+
+  get loopSlots(): AudioSlotName[] {
+    return [...this.loops.keys()];
+  }
+
   uiHover(): void {
     const now = performance.now();
     if (now - this.lastHoverAt < audioConfig.ui.hoverDebounceMs) return;
@@ -236,6 +329,7 @@ export class AudioManager {
   /** Stop loops, scheduled ticks and any one-shots (used by radio close / bfcache). */
   stopAll(): void {
     this.stopTicks();
+    this.stopClockTicks();
     for (const slot of [...this.loops.keys()]) this.stopLoop(slot, 80);
     for (const record of [...this.active]) {
       try {
@@ -260,7 +354,8 @@ export class AudioManager {
         const response = await fetch(assetUrl(`${audioConfig.basePath}${config.file}`));
         if (!response.ok) throw new Error(`${response.status}`);
         const bytes = await response.arrayBuffer();
-        const decoded = await this.ctx!.decodeAudioData(bytes.slice(0));
+        let decoded = await this.ctx!.decodeAudioData(bytes.slice(0));
+        if (config.loop && this.ctx) decoded = seamlessLoop(this.ctx, decoded, audioConfig.ui.loopCrossfadeSeconds);
         this.buffers.set(slot, decoded);
         return decoded;
       } catch {
@@ -300,6 +395,7 @@ export class AudioManager {
 
   dispose(): void {
     this.disposed = true;
+    this.unlockListeners.clear();
     this.stopAll();
     window.removeEventListener('pointerdown', this.onFirstGesture);
     window.removeEventListener('keydown', this.onFirstGesture);
@@ -310,4 +406,32 @@ export class AudioManager {
     this.buffers.clear();
     this.loading.clear();
   }
+}
+
+/**
+ * Make a decoded ambience buffer loop without a seam, whatever the codec padding: trim
+ * near-silent edges, then fold the tail into the head with an equal-power crossfade.
+ */
+function seamlessLoop(ctx: BaseAudioContext, buffer: AudioBuffer, crossfadeSeconds: number): AudioBuffer {
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+  const quiet = 1e-4;
+  const audible = (i: number) => channels.some((data) => Math.abs(data[i]) > quiet);
+  let start = 0, end = buffer.length;
+  while (start < end && !audible(start)) start++;
+  while (end > start && !audible(end - 1)) end--;
+  const length = end - start;
+  const fade = Math.min(Math.floor(crossfadeSeconds * buffer.sampleRate), Math.floor(length / 3));
+  if (fade < 32) return buffer;
+  const outLength = length - fade;
+  const out = ctx.createBuffer(buffer.numberOfChannels, outLength, buffer.sampleRate);
+  channels.forEach((data, c) => {
+    const target = out.getChannelData(c);
+    target.set(data.subarray(start, start + outLength));
+    for (let i = 0; i < fade; i++) {
+      const x = (i + 0.5) / fade;
+      // Head fades in while the (discarded) tail fades out over the same samples.
+      target[i] = data[start + i] * Math.sin(x * Math.PI / 2) + data[start + outLength + i] * Math.cos(x * Math.PI / 2);
+    }
+  });
+  return out;
 }

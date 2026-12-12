@@ -1,6 +1,7 @@
 import { Box3, Vector2, Vector3 } from 'three';
-import { assetUrl } from '../core/urls';
+import { assetUrl, defaultPrayerTimesUrl } from '../core/urls';
 import { AudioManager } from '../systems/AudioManager';
+import type { AudioSlotName } from '../types';
 import { BunkerScreen } from '../systems/BunkerScreen';
 import { bindCredits } from '../systems/Credits';
 import { bindDossierTabs, loadDossierContent, portfolioWebsite, selectDossierTab } from '../systems/dossierContent';
@@ -10,6 +11,7 @@ import { makeProjectionDossier } from './dossier';
 import { makeProjectionHover } from './hover';
 import type { ProjectionQualityMode } from './quality';
 import { makeProjectionRadio } from './radio';
+import { makeProjectionShimmer } from './shimmer';
 import { ProjectionRoom } from './room';
 import { makeProjectionTerminal, readInteractiveResumeUrl, terminalResumeStatus } from './terminal';
 import { deriveTerminalCamera, terminalCameraName } from './terminalCamera';
@@ -17,7 +19,7 @@ import './portfolio.css';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const scheduler = 'https://naiflohani.com/scheduler/';
-const prayer = readInteractiveResumeUrl(import.meta.env.VITE_PRAYER_TIMES_URL);
+const prayer = readInteractiveResumeUrl(import.meta.env.VITE_PRAYER_TIMES_URL) ?? defaultPrayerTimesUrl;
 const roomHint = 'Choose an object on the worktable.';
 const qualityKey = 'bunker:projection-quality';
 const qualities = ['auto', 'low', 'high', 'ultra'] as const;
@@ -41,6 +43,10 @@ const focusViews: Record<FocusId, string> = {
   mail: 'CAM_mail', calendar: 'CAM_calendar_dossier',
 };
 const ids = Object.keys(objects) as ObjectId[];
+/** Hover cues (each slot has its own cooldown in audio.config). */
+const hoverCues: Partial<Record<ObjectId, AudioSlotName>> = {
+  clipboard: 'paper_shuffle', mail: 'pen_scratch', calendar: 'flip_heavy',
+};
 const objectForTarget = new Map(ids.map((id) => [`NAV_${id}`, id]));
 
 interface SceneObject {
@@ -76,6 +82,7 @@ export class ProjectionPortfolio {
   private readonly room: ProjectionRoom;
   private readonly dossier: ReturnType<typeof loadDossierContent>;
   private hoverVisuals?: ReturnType<typeof makeProjectionHover>;
+  private shimmer?: ReturnType<typeof makeProjectionShimmer>;
   private radio?: ReturnType<typeof makeProjectionRadio>;
   private screen?: BunkerScreen;
   private hovered: ObjectId | null = null;
@@ -95,6 +102,8 @@ export class ProjectionPortfolio {
   private cueGeneration = 0;
   private arrivalFrame = 0;
   private dossierPage = 0;
+  private crtOn = false;
+  private halogenTimer = 0;
   private lastVisibility = -Infinity;
   private lastPose?: string;
 
@@ -110,6 +119,7 @@ export class ProjectionPortfolio {
     this.retry.textContent = 'Retry graphics';
     this.caption.after(this.retry);
     this.dossier = loadDossierContent(this.controller.signal);
+    this.audio.onUnlock(() => this.syncAmbience());
     this.room = new ProjectionRoom(this.canvas, {
       viewport: this.shell,
       initialCamera: 'CAM_home',
@@ -156,7 +166,7 @@ export class ProjectionPortfolio {
       if (!this.focus) this.caption.textContent = roomHint;
       this.app.dataset.ready = 'true';
       if ((import.meta.env.DEV || import.meta.env.VITE_PROJECTION_DIAGNOSTICS === '1') &&
-          new URLSearchParams(location.search).has('debug')) Object.assign(window, { __projectionRoom: this.room });
+          new URLSearchParams(location.search).has('debug')) Object.assign(window, { __projectionRoom: this.room, __shimmer: this.shimmer });
       this.room.invalidate();
     } catch (error) {
       if (this.controller.signal.aborted) return;
@@ -186,7 +196,15 @@ export class ProjectionPortfolio {
     const hover = this.hoverVisuals = makeProjectionHover(root, room.master, room.cameras.get('CAM_home')!,
       room.images, room.invalidate, room.reduced.matches);
     room.addLayer(hover, 'under-content');
-    room.reduced.addEventListener('change', () => hover.setReducedMotion(room.reduced.matches), { signal: this.controller.signal });
+    // Added last to the content pass so glints also cross the dossier ink, calendar print and screen.
+    const shimmer = this.shimmer = makeProjectionShimmer(root, room.master, room.cameras.get('CAM_home')!,
+      room.images, room.invalidate, room.reduced.matches);
+    room.addLayer(shimmer);
+    this.syncHighlight();
+    room.reduced.addEventListener('change', () => {
+      hover.setReducedMotion(room.reduced.matches);
+      shimmer.setReducedMotion(room.reduced.matches);
+    }, { signal: this.controller.signal });
     for (const [id, state] of this.objects) {
       const target = root.getObjectByName(`NAV_${id}`);
       if (!target) continue;
@@ -254,10 +272,16 @@ export class ProjectionPortfolio {
   }
 
   private syncHighlight() {
-    const primary = this.hovered ?? this.focus;
-    this.hoverVisuals?.set(primary ? `NAV_${primary}` : null, primary ? this.label(primary) : '',
-      this.focus ? `NAV_${this.focus}` : null);
+    const arriving = this.pending ? this.focus : null;
+    const settled = this.pending ? null : this.focus;
+    // The selected marker keeps its tooltip, but even hovering it won't reapply the wash.
+    const primary = arriving ?? (this.hovered !== settled ? this.hovered : null);
+    this.hoverVisuals?.set(primary ? `NAV_${primary}` : null, primary ? this.label(primary) : '');
     for (const [id, state] of this.objects) state.marker.classList.toggle('active', id === this.hovered || id === this.focus);
+    this.shimmer?.setExcluded(primary ? `NAV_${primary}` : null);
+    this.shimmer?.setFocus(settled ? `NAV_${settled}` : null);
+    this.shimmer?.setPaused(this.pending || this.returning || this.fallbackMode ||
+      this.directory.open || el<HTMLDialogElement>('note').open || el<HTMLDialogElement>('letter').open);
   }
 
   private bindControls() {
@@ -296,9 +320,13 @@ export class ProjectionPortfolio {
       this.leaveScene();
       this.directory.showModal();
       el('room-menu').setAttribute('aria-expanded', 'true');
+      this.syncHighlight();
       this.sizeDrawer();
     }, opts);
-    this.directory.addEventListener('close', () => el('room-menu').setAttribute('aria-expanded', 'false'), opts);
+    this.directory.addEventListener('close', () => {
+      el('room-menu').setAttribute('aria-expanded', 'false');
+      this.syncHighlight();
+    }, opts);
     this.directory.addEventListener('click', (event) => {
       if (event.target === this.directory && event.clientX < this.directory.getBoundingClientRect().left) this.directory.close();
     }, opts);
@@ -307,6 +335,7 @@ export class ProjectionPortfolio {
     }
     el('home').addEventListener('click', () => this.home(), opts);
     el('read-note').addEventListener('click', () => this.useFocusedObject('clipboard'), opts);
+    for (const id of ['note', 'letter']) el(id).addEventListener('close', () => this.syncHighlight(), opts);
     bindDossierTabs(opts.signal, (page) => this.showDossierPage(page));
     const volume = el<HTMLInputElement>('volume');
     const qualityRow = document.createElement('label');
@@ -337,7 +366,11 @@ export class ProjectionPortfolio {
     }, opts);
     window.addEventListener('pagehide', () => this.stopCues(), opts);
     window.addEventListener('pageshow', (event) => { if (event.persisted) this.home(); }, opts);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.stopCues(); }, opts);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.stopCues();
+      else this.syncAmbience();
+    }, opts);
+    window.addEventListener('pageshow', () => this.syncAmbience(), opts);
     window.addEventListener('resize', () => this.sizeDrawer(), opts);
     this.canvas.addEventListener('pointermove', (event) => {
       if (!this.ready || this.fallbackMode || event.pointerType === 'touch' || this.directory.open || this.shell.inert) return;
@@ -399,7 +432,8 @@ export class ProjectionPortfolio {
     this.syncHighlight();
     if (!this.focus && !this.returning && !this.fallbackMode) this.caption.textContent = id ? `${objects[id][0]} · ${this.label(id)}` : roomHint;
     this.canvas.style.cursor = id ? 'pointer' : '';
-    if (id) this.audio.uiHover();
+    const cue = id && hoverCues[id];
+    if (cue) this.audio.playCued(cue, 0.8);
   }
 
   private activate(id: ObjectId) {
@@ -410,26 +444,26 @@ export class ProjectionPortfolio {
       if (!this.pending) this.useFocusedObject(id);
       return;
     }
-    this.audio.uiClick();
     this.clearFocusUI();
     this.leaveScene();
     this.restoreFocus ??= document.activeElement?.closest<HTMLButtonElement>('.marker') ?? el('room-menu');
     this.focus = id;
-    this.syncHighlight();
     this.returning = false;
+    this.pending = this.ready && !this.fallbackMode;
+    this.syncHighlight();
     this.app.dataset.focus = id;
     this.caption.textContent = objects[id][0];
     el<HTMLButtonElement>('home').hidden = false;
     el('home').focus({ preventScroll: true });
-    if (!this.ready || this.fallbackMode) {
+    if (!this.pending) {
       this.arrive(id, false);
       if (id === 'clipboard') this.useFocusedObject(id);
       return;
     }
     el('markers').hidden = false;
-    this.pending = true;
     if (!this.room.cameras.has(focusViews[id])) { this.arrive(id, false); return; }
     this.room.navigate(focusViews[id]);
+    this.syncAmbience();
   }
 
   private arrive(id: FocusId, spatial = true) {
@@ -441,14 +475,19 @@ export class ProjectionPortfolio {
       this.offer(scheduler, 'Open scheduler');
     } else if (id === 'clipboard') el('read-note').hidden = false;
     else if (id === 'wall_clock') {
-      this.caption.textContent = prayer ? 'Prayer times' : 'Prayer times link pending';
-      if (prayer) this.offer(prayer, 'Open prayer times');
+      this.caption.textContent = 'Prayer times';
+      this.offer(prayer, 'Open prayer times');
     } else {
       this.caption.textContent = terminalResumeStatus;
-      if (spatial) this.screen?.open(portfolioWebsite);
+      if (spatial) {
+        this.screen?.open(portfolioWebsite);
+        this.crtOn = true;
+        void this.audio.play('crt_on');
+      }
       this.offer(portfolioWebsite, 'Open my portfolio in a new tab');
       this.updateScreen();
     }
+    this.syncHighlight();
   }
 
   private offer(url: string, text: string) {
@@ -461,15 +500,20 @@ export class ProjectionPortfolio {
   private useFocusedObject(id: FocusId) {
     if (id === 'clipboard') {
       this.showDossierPage(this.dossierPage);
+      if (!el<HTMLDialogElement>('note').open) void this.audio.play('paper_shuffle');
       el<HTMLDialogElement>('note').showModal();
+      this.syncHighlight();
     } else if (id === 'mail') {
       this.caption.textContent = 'Contact me';
+      if (!el<HTMLDialogElement>('letter').open) void this.audio.play('pen_scratch');
       el<HTMLDialogElement>('letter').showModal();
+      this.syncHighlight();
     } else if (id === 'calendar') {
       this.caption.textContent = 'Scheduler';
+      void this.audio.play('flip_heavy');
       this.offer(scheduler, 'Open scheduler');
       window.open(scheduler, '_blank', 'noopener,noreferrer');
-    } else if (id === 'wall_clock' && prayer) {
+    } else if (id === 'wall_clock') {
       window.open(prayer, '_blank', 'noopener,noreferrer');
     } else if (id === 'computer_screen') {
       window.open(portfolioWebsite, '_blank', 'noopener,noreferrer');
@@ -477,6 +521,7 @@ export class ProjectionPortfolio {
   }
 
   private showDossierPage(page: number) {
+    if (page !== this.dossierPage && el<HTMLDialogElement>('note').open) this.audio.playCued('paper_shuffle', 0.7);
     this.dossierPage = page;
     selectDossierTab(page);
   }
@@ -499,7 +544,8 @@ export class ProjectionPortfolio {
     this.room.lighting.toggle(performance.now(), this.room.reduced.matches);
     this.day = this.room.lighting.nextToggle === 0;
     document.documentElement.classList.toggle('day', this.day);
-    void this.audio.play('tick');
+    void this.audio.play('lamp_switch');
+    this.switchHalogen();
     this.syncLabels();
     if (!this.focus) this.caption.textContent = `Room lighting · ${this.day ? 'Day' : 'Night'}`;
     this.room.invalidate();
@@ -509,20 +555,21 @@ export class ProjectionPortfolio {
     const generation = ++this.cueGeneration;
     clearTimeout(this.cueTimer);
     this.soundOn = !this.soundOn;
-    this.audio.stopLoop('static', 40);
     if (this.soundOn) {
       this.audio.setMuted(false);
-      void this.audio.unlock().then(() => {
+      void this.audio.unlock().then(async () => {
         if (generation !== this.cueGeneration) return;
-        void this.audio.startLoop('static', 0.45);
-        this.cueTimer = window.setTimeout(() => {
-          this.audio.stopLoop('static', 170);
-          void this.audio.play('tuned_chime');
-        }, 480);
+        const length = await this.audio.play('radio_on');
+        if (generation !== this.cueGeneration) return;
+        // Let the switch and warm-up read before the room's ambience fades back in.
+        this.cueTimer = window.setTimeout(() => this.syncAmbience(), Math.min(900, length * 600));
       });
     } else {
-      void this.audio.play('ui_click', { playbackRate: 0.68 });
-      this.cueTimer = window.setTimeout(() => this.audio.setMuted(true), 120);
+      this.syncAmbience();
+      void this.audio.play('radio_off').then((length) => {
+        if (generation !== this.cueGeneration) return;
+        this.cueTimer = window.setTimeout(() => this.audio.setMuted(true), Math.min(1600, Math.max(120, length * 1000)));
+      });
     }
     this.radio?.update(this.soundOn);
     this.syncLabels();
@@ -533,6 +580,8 @@ export class ProjectionPortfolio {
   private stopCues() {
     this.cueGeneration++;
     clearTimeout(this.cueTimer);
+    clearTimeout(this.halogenTimer);
+    this.halogenTimer = 0;
     this.audio.setMuted(!this.soundOn);
     this.audio.stopAll();
   }
@@ -540,6 +589,10 @@ export class ProjectionPortfolio {
   private clearFocusUI() {
     cancelAnimationFrame(this.arrivalFrame);
     this.arrivalFrame = 0;
+    if (this.crtOn) {
+      this.crtOn = false;
+      void this.audio.play('crt_off');
+    }
     this.screen?.close();
     el('read-note').hidden = true;
     el('scene-destination').hidden = true;
@@ -550,16 +603,47 @@ export class ProjectionPortfolio {
   private home() {
     this.clearFocusUI();
     this.focus = null;
-    this.syncHighlight();
     this.pending = false;
     this.returning = this.ready && !this.fallbackMode;
     delete this.app.dataset.focus;
     this.leaveScene();
+    this.syncHighlight();
     el('home').hidden = true;
     el('markers').hidden = this.fallbackMode;
     this.caption.textContent = this.returning ? 'Returning to the worktable…' : 'Use the room menu to explore the portfolio.';
     if (this.returning) this.room.navigate('CAM_home');
     else this.restorePreviousFocus();
+    this.syncAmbience();
+  }
+
+  /**
+   * Room tone: mains hum, the lamps' halogen buzz, quiet radio static (the radio is the sound
+   * switch, so it hisses whenever sound is on) and the wall clock, louder in its close-up.
+   */
+  private syncAmbience() {
+    const live = this.soundOn && this.audio.isUnlocked && !document.hidden && !this.controller.signal.aborted;
+    if (!live) {
+      for (const slot of ['amb_electric_hum', 'amb_halogen_buzz', 'amb_radio_static'] as const) this.audio.stopLoop(slot, 260);
+      this.audio.stopClockTicks();
+      return;
+    }
+    void this.audio.startLoop('amb_electric_hum');
+    if (!this.halogenTimer) void this.audio.startLoop('amb_halogen_buzz', this.halogenLevel());
+    void this.audio.startLoop('amb_radio_static');
+    this.audio.startClockTicks(this.focus === 'wall_clock' ? 2.6 : 1);
+  }
+
+  /** Day lights the two caged wall lamps; night, the single desk lamp. */
+  private halogenLevel() { return this.day ? 1.25 : 1; }
+
+  private switchHalogen() {
+    clearTimeout(this.halogenTimer);
+    this.audio.setLoopVolume('amb_halogen_buzz', 0, 40);
+    this.halogenTimer = window.setTimeout(() => {
+      this.halogenTimer = 0;
+      this.audio.setLoopVolume('amb_halogen_buzz', this.halogenLevel(), 700);
+      this.syncAmbience();
+    }, 320);
   }
 
   private restorePreviousFocus() {
@@ -589,6 +673,7 @@ export class ProjectionPortfolio {
     }
     if (this.returning && !this.room.motion.moving) {
       this.returning = false;
+      this.syncHighlight();
       if (!this.hovered) this.caption.textContent = roomHint;
       this.restorePreviousFocus();
     }
@@ -632,6 +717,7 @@ export class ProjectionPortfolio {
     this.canvas.hidden = true;
     this.caption.textContent = message;
     el('markers').hidden = true;
+    this.syncHighlight();
   }
 
   private hideFallback() {
@@ -657,7 +743,10 @@ export class ProjectionPortfolio {
     this.quality.parentElement?.remove();
     this.retry.remove();
     if ((import.meta.env.DEV || import.meta.env.VITE_PROJECTION_DIAGNOSTICS === '1') &&
-        (window as Window & { __projectionRoom?: ProjectionRoom }).__projectionRoom === this.room) Reflect.deleteProperty(window, '__projectionRoom');
+        (window as Window & { __projectionRoom?: ProjectionRoom }).__projectionRoom === this.room) {
+      Reflect.deleteProperty(window, '__projectionRoom');
+      Reflect.deleteProperty(window, '__shimmer');
+    }
     this.stage.before(this.canvas, el('markers'), el('display'));
     this.stage.remove();
     this.canvas.hidden = false;

@@ -42,7 +42,7 @@ Static depth proxies reuse the original geometry without changing the GLB materi
 
 The clock uses the original hand geometry and pivots. In each pivot's exported XY hand plane the axis is local `+Z`; the clockwise sweep subtracts from the geometry-derived zero alignment. The hour, minute, and second base-to-12 corrections are approximately `+118.448°`, `−171.522°`, and `−161.942°`. Opaque hand faces use unlit variants of the original albedos; invisible helper meshes keep their authored alpha. Glass reflections remain baked into the face and are not composited over the hands. The preview reads the current time on resume rather than replaying missed ticks.
 
-Calendar ink uses cached canvas masks on `uv1` (`TEXCOORD_1` / `TextUV`; U right and V down on visible faces). It samples the shared lighting blend, preserving plate grain and shading. All three receivers are blank in the backgrounds; the old “14” is on an occluded card. The CRT uses its own normalized `uv1` atlas island and preserves the blank baked glass. The radio replaces only obsolete glyphs inside the LCD, keeping its baked light spill. The dossier replaces the old financial memo in the paper interior using samples from the paper margins, adds a worn red **CLASSIFIED** rubber stamp, and then draws the current first résumé page. The readable folder dialog uses vertical **Résumé** and **About me** tabs, with arrow-key support. The wall contains no baked lettering; the hover stencil is drawn at runtime and is centred a third of the way down the home view. Future floating graphics can use the same depth-tested content pass.
+Calendar ink uses cached canvas masks on `uv1` (`TEXCOORD_1` / `TextUV`; U right and V down on visible faces). It samples the shared lighting blend, preserving plate grain and shading. All three receivers are blank in the backgrounds; the old “14” is on an occluded card. The CRT uses its own normalized `uv1` atlas island and preserves the blank baked glass. The radio replaces only obsolete glyphs inside the LCD, keeping its baked light spill. The dossier replaces the old financial memo in the paper interior using samples from the paper margins, adds a worn red **CLASSIFIED** rubber stamp, and then draws the current first résumé page. The readable folder dialog uses **Résumé** and **About me** tabs across the top, with arrow-key support. The wall contains no baked lettering; the hover stencil is drawn at runtime and is centred a third of the way down the home view. Future floating graphics can use the same depth-tested content pass.
 
 The embedded portfolio is an ordinary HTML iframe laid out in 2D over the projected CRT rectangle, not a WebGL texture. Cross-origin HTML cannot be sampled by WebGL, and a transformed iframe layer proved unreliable in software compositors. Its internal page therefore renders at the screen's on-screen size, stays interactive, and opens externally if the destination refuses framing.
 
@@ -78,19 +78,29 @@ Local recovery refs `refs/checkpoints/pre-projection/{base,index,worktree}` pres
 | --- | --- |
 | Envelopes | Move to the mail camera and open the letter form. |
 | Computer | Move to the curved CRT close-up, which embeds [my portfolio](https://naiflohani.com/Portfolio/). Select the computer again or use **Open my portfolio in a new tab** when embedding is unavailable. |
-| Clipboard | Read the stamped dossier on the table, or open the folder at the dossier camera. The dialog uses **Résumé** and **About me** side tabs. |
+| Clipboard | Read the stamped dossier on the table, or open the US Letter folder at the dossier camera. The dialog uses **Résumé** and **About me** tabs. |
 | Calendar | Show the visitor's local date. The first selection moves to the calendar camera. Select the calendar again or use **Open scheduler** to open the site in a new tab. |
 | Desk lamp | Switch the whole room between the two baked lighting states; surrounding wall fixtures are not independent switches. The marker and tooltip say **Light Mode** or **Night Mode**. |
 | Radio | Mute or unmute the site's audio. Its LCD shows the sound state without extinguishing the baked backlight. |
-| Wall clock | Focus the clock to access the prayer-times link when configured. |
+| Wall clock | Focus the clock, then select it again or use **Open prayer times** to open the [Salah time app](https://naiflohani.com/wallprayer). |
 
-The room menu offers keyboard access to the same actions. **Scene Legend** controls projected marker labels. Hovering an object or focusing a marker paints its action on the brick wall and lifts an ochre glow from the object. Close-up views keep the marker tooltip and glow active, so the object remains labelled while framed. **Back to room** or Escape returns from a focus view. Drag the **Credits** tab up or double-click it to open the credits projector. The projector reads [CREDITS.md](CREDITS.md).
+The room menu offers keyboard access to the same actions. **Scene Legend** controls projected marker labels. Hovering an object or focusing a marker paints its action on the brick wall and lifts an ochre glow from the object. The selected object's glow and wall label fade once the camera arrives, while its marker tooltip stays visible. **Back to room** or Escape returns from a focus view. Drag the **Credits** tab up or double-click it to open the credits projector. The projector reads [CREDITS.md](CREDITS.md).
+
+Interactive objects also glint now and then: a soft white diagonal band with a thin trailing streak (`src/projection/shimmer.ts`). At home, glints skip the hovered object and rotate between objects with random 3–7 s gaps and 1.25–1.75 s sweeps. In a close-up, only the selected object glints, with faster 0.6–0.85 s sweeps and 0.7–1.15 s gaps. Glints pause during camera travel and while the room menu, dossier, or letter is open, and are disabled for reduced motion. With `?debug` on the dev server, `__shimmer.trigger('NAV_radio')` plays one on demand.
+
+## Sound
+
+Sound starts after the first click or key press (browser autoplay rules) and follows the radio switch. Files and provenance are in `public/audio/` and [public/audio/SOURCES.md](public/audio/SOURCES.md); levels and cooldowns are in `src/config/audio.config.ts`.
+
+- **Ambience:** mains hum, halogen buzz (the desk lamp at night, the wall lamps by day; it cuts out briefly when the switch is flipped) and quiet radio static loop continuously while sound is on. Loops are crossfaded into themselves at load time, so any clean recording loops without a seam. The wall clock ticks and tocks on every wall-clock second. Ticks are scheduled on the audio clock against the same second boundaries the hands step on, and get louder in the clock close-up. All ambience stops while the tab is hidden.
+- **Actions:** radio on/off, lamp switch, CRT power on/off when the computer close-up opens and closes, paper when the dossier opens or changes tab, pen when the letter opens, flip when the scheduler opens.
+- **Hover cues** with per-sound cooldowns: clipboard → paper shuffle, envelopes → fountain pen, calendar → heavy flip.
 
 ## Content and links
 
-Edit `public/markdowns/Resume- Software Engineering.md` for the résumé and `public/markdowns/Intelligence Report.md` for page two. The site reads both at runtime. Use Markdown headings, plain paragraphs, bullet lists, emphasis and links.
+Edit `public/markdowns/Resume- Software Engineering.md` for the résumé (transcribed from the one-page PDF in `public/resume/Naif-Lohani-Resume.pdf`, which the dossier also offers as a download) and `public/markdowns/Intelligence Report.md` for **About me**. The site reads both at runtime. Use Markdown headings, plain paragraphs, bullet lists, emphasis and links. At 100% browser zoom, the dossier is 8.5 × 11 CSS inches (816 × 1056 CSS pixels) where it fits. On smaller windows it uses the available space and scrolls the content rather than shrinking the text.
 
-Set these public HTTPS URL values in `.env.local` and rebuild when the destinations are ready.
+The clock defaults to the Salah time app. To override it, set `VITE_PRAYER_TIMES_URL` to an HTTPS URL in `.env.local` and rebuild. `VITE_INTERACTIVE_RESUME_URL` applies to the legacy renderer's terminal.
 
 ```dotenv
 VITE_INTERACTIVE_RESUME_URL=

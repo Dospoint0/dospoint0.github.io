@@ -317,26 +317,6 @@ h2 {
   top: 0;
   float: right;
 }
-#resume-transcript {
-  font:
-    1.1rem/1.45 'Times New Roman',
-    'Liberation Serif',
-    Times,
-    serif;
-}
-#resume-transcript h2,
-#resume-transcript h3 {
-  font-family: inherit;
-  margin: 1em 0 0.3em;
-}
-#resume-transcript p,
-#resume-transcript li {
-  margin: 0.4em 0;
-}
-#resume-transcript a {
-  color: inherit;
-  overflow-wrap: anywhere;
-}
 #notebook-pages button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -557,6 +537,39 @@ h2 {
   font: 1rem/1.55 "Courier New", "Liberation Mono", monospace;
 }
 #letter.letter { width: min(38rem, calc(100% - 2rem)); background: #eee2c4; }
+/* US Letter at 100% (816 × 1056 CSS pixels). Clamp each axis to the viewport
+   independently so a shorter screen doesn't also narrow the reading column. */
+#note.dossier {
+  width: min(8.5in, calc(100vw - 1rem));
+  height: min(11in, calc(100dvh - 1rem));
+  max-width: none;
+  max-height: none;
+  padding: clamp(.65rem, 2.5vw, 1.5rem);
+  overflow: hidden;
+}
+#note.dossier[open] { display: flex; flex-direction: column; }
+#note.dossier .paper-heading { flex: none; margin-bottom: .6rem; padding-bottom: .45rem; }
+#note.dossier .paper-heading h2 { font-size: clamp(1.05rem, 3vw, 1.45rem); }
+.dossier-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .3rem 1rem;
+}
+.dossier-page-head h3, #dossier-report > h3 { margin: 0 0 .45rem; }
+.dossier-download { font: 700 .85rem/1.2 "Courier New", monospace; letter-spacing: .04em; }
+#dossier-resume { padding: .85rem; }
+#resume-transcript { font: .85rem/1.13 "Times New Roman", "Liberation Serif", Times, serif; }
+#resume-transcript h3 { font-size: 1.35rem; margin: 0 0 .25em; }
+#resume-transcript h4 { font-size: 1em; margin: .4em 0 .12em; border-bottom: 1px solid #826a4e80; }
+#resume-transcript p { margin: 0 0 .12em; }
+#resume-transcript ul { margin: .15em 0 .3em; padding-inline-start: 1.35em; }
+@media (min-width: 600px) {
+  #note.dossier .paper-heading { align-items: center; }
+  #note.dossier .paper-heading > div { display: flex; align-items: center; gap: .8rem; }
+  #note.dossier .paper-heading h2 { margin: 0; }
+}
 #note::backdrop, #letter::backdrop { background: #0a0907b8; }
 .paper-heading {
   position: static;
@@ -580,25 +593,25 @@ h2 {
   transform: rotate(-3deg);
 }
 .dossier-folder {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
 }
 .dossier-folder [role='tabpanel'] {
-  grid-area: 1 / 1;
-  min-width: 0;
-  min-height: 9rem;
-  padding: clamp(.75rem, 3vw, 1.5rem);
+  grid-row: 2;
+  padding: clamp(.65rem, 2vw, 1.25rem);
   border: 1px solid #826a4e;
   background: #efe2c1;
+  overflow-y: auto;
   overflow-wrap: anywhere;
+  overscroll-behavior: contain;
 }
 .dossier-tabs {
-  grid-area: 1 / 2;
-  display: grid;
-  gap: .4rem;
-  margin-top: .7rem;
-  margin-left: -1px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-bottom: -1px;
   z-index: 1;
 }
 #note button, #letter button {
@@ -609,15 +622,14 @@ h2 {
   font: inherit;
 }
 #note .dossier-tabs [role='tab'] {
-  padding: .52rem .38rem;
-  border-radius: 0 .38rem .38rem 0;
+  padding: .45rem .7rem;
+  border-radius: .38rem .38rem 0 0;
   background: #d4bb90;
-  font: 700 clamp(.7rem, 2vw, .9rem)/1.2 "Courier New", monospace;
-  text-align: left;
+  font: 700 .85rem/1.2 "Courier New", monospace;
 }
 #note .dossier-tabs [aria-selected='true'] {
   background: #efe2c1;
-  border-left-color: transparent;
+  border-bottom-color: transparent;
 }
 #note :is([role='tab'], [role='tabpanel']):focus-visible { outline: 2px solid #78352d; outline-offset: -3px; }
 #note a, #letter a { color: #583930; }

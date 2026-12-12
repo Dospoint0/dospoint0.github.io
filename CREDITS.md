@@ -20,12 +20,19 @@
 
 ## Sounds
 
-- CRT power-on: [The Attic](public/audio/crt_on.wav)
-- Radio static: [The Attic](public/audio/static.wav)
-- Radio tuning chime: [The Attic](public/audio/tuned_chime.wav)
-- Clock tick: [The Attic](public/audio/tick.wav)
-- Interface hover: [The Attic](public/audio/ui_hover.wav)
-- Interface click: [The Attic](public/audio/ui_click.wav)
+All sounds are CC0 recordings from Freesound, trimmed and levelled for the site (details in public/audio/SOURCES.md).
+
+- Mains hum (Transformer buzz): [logant547](https://freesound.org/people/logant547/sounds/677736/)
+- Lamp buzz (Room with Buzz Incandescent light bulb): [ST303](https://freesound.org/people/ST303/sounds/201788/)
+- Radio static: [clesquir](https://freesound.org/people/clesquir/sounds/110739/)
+- Clock tick and tock (Mechanical alarm clock is ticking, SLAVA): [ST303](https://freesound.org/people/ST303/sounds/171043/)
+- Radio switching on: [DrNI](https://freesound.org/people/DrNI/sounds/27512/)
+- Radio switching off: [DrNI](https://freesound.org/people/DrNI/sounds/27511/)
+- CRT power on and off: [Sanderboah](https://freesound.org/people/Sanderboah/sounds/838726/)
+- Lamp switch: [simong1006](https://freesound.org/people/simong1006/sounds/548156/)
+- Paper shuffle (Paper_Jiggle): [SholeColtis](https://freesound.org/people/SholeColtis/sounds/683428/)
+- Fountain pen on paper: [hanasmusic](https://freesound.org/people/hanasmusic/sounds/841413/)
+- Flip (Split Flap Display): [ngruber](https://freesound.org/people/ngruber/sounds/261244/)
 
 ## Fonts
 

@@ -108,6 +108,32 @@ const ochreWash = /* glsl */ `
     #include <colorspace_fragment>
   }`;
 
+/**
+ * The opaque, visible source meshes that make up each interactive `NAV_*` object, skipping glass,
+ * helpers, anchors and shadows. Hover washes and idle shimmers draw over exactly these surfaces.
+ */
+export function navTargetMeshes(root: Object3D) {
+  const result = new Map<string, Mesh[]>();
+  root.updateMatrixWorld(true);
+  root.traverseVisible((node) => {
+    if (node.name.startsWith('NAV_') && !result.has(node.name)) result.set(node.name, []);
+    if (!(node instanceof Mesh) || node.type !== 'Mesh' || node.geometry.morphAttributes.position?.length) return;
+    const role = depthRole(node);
+    if (role !== 'opaque' && role !== 'receiver') return;
+    const sourceMaterials = Array.isArray(node.material) ? node.material : [node.material];
+    if (sourceMaterials.some((source) => !source.visible || source.opacity < 1 || helpers.test(source.name))) return;
+    for (let owner: Object3D | null = node; owner; owner = owner.parent) {
+      if (helpers.test(owner.name)) return;
+      if (!owner.name.startsWith('NAV_')) continue;
+      let list = result.get(owner.name);
+      if (!list) result.set(owner.name, list = []);
+      list.push(node);
+      return;
+    }
+  });
+  return result;
+}
+
 /** Add to the room's under-content layer, after static depth and before dynamic displays. */
 export function makeProjectionHover(
   root: Object3D, master: PerspectiveCamera, home: PerspectiveCamera, images: ProjectionImageUniforms,
@@ -139,24 +165,14 @@ export function makeProjectionHover(
 
   const targets = new Map<string, { group: Group; strength: { value: number }; variants: Map<Side, ShaderMaterial> }>();
   const dye = { value: new Color('#b6b467') };
-  root.updateMatrixWorld(true);
-  root.traverseVisible((node) => {
-    if (node.name.startsWith('NAV_')) {
-      const tintGroup = new Group();
-      tintGroup.name = `${node.name}-hover`;
-      tintGroup.visible = false;
-      group.add(tintGroup);
-      targets.set(node.name, { group: tintGroup, strength: { value: 0 }, variants: new Map() });
-    }
-    if (!(node instanceof Mesh) || node.type !== 'Mesh' || node.geometry.morphAttributes.position?.length) return;
-    const role = depthRole(node);
-    if (role !== 'opaque' && role !== 'receiver') return;
-    const sourceMaterials = Array.isArray(node.material) ? node.material : [node.material];
-    if (sourceMaterials.some((source) => !source.visible || source.opacity < 1 || helpers.test(source.name))) return;
-    for (let owner: Object3D | null = node; owner; owner = owner.parent) {
-      if (helpers.test(owner.name)) return;
-      const target = targets.get(owner.name);
-      if (!target) continue;
+  for (const [name, meshes] of navTargetMeshes(root)) {
+    const tintGroup = new Group();
+    tintGroup.name = `${name}-hover`;
+    tintGroup.visible = false;
+    group.add(tintGroup);
+    const target = { group: tintGroup, strength: { value: 0 }, variants: new Map<Side, ShaderMaterial>() };
+    targets.set(name, target);
+    for (const node of meshes) {
       const side = sideOf(node);
       let material = target.variants.get(side);
       if (!material) {
@@ -164,9 +180,8 @@ export function makeProjectionHover(
         target.variants.set(side, material);
       }
       overlay(node, material, `${node.name}-wash`, target.group);
-      return;
     }
-  });
+  }
 
   const strength = { value: 0 };
   const stencil = { value: null as DataTexture | null };
@@ -219,7 +234,6 @@ export function makeProjectionHover(
   }
 
   let target: string | null = null;
-  let focused: string | null = null;
   let label = '', drawn = '';
   const fade = (from: number, to: number, rate: number, seconds: number) => {
     const next = reducedMotion ? to : MathUtils.damp(from, to, rate, seconds);
@@ -228,13 +242,12 @@ export function makeProjectionHover(
 
   return {
     group,
-    set(next: string | null, text: string, focus: string | null = null) {
+    set(next: string | null, text: string) {
       if (disposed) return;
       const nextTarget = next && targets.has(next) ? next : null;
       const nextLabel = nextTarget && ctx ? text.trim().toUpperCase() : '';
-      if (target === nextTarget && focused === focus && label === nextLabel) return;
+      if (target === nextTarget && label === nextLabel) return;
       target = nextTarget;
-      focused = focus;
       label = nextLabel;
       invalidate();
     },
@@ -248,7 +261,7 @@ export function makeProjectionHover(
       const seconds = Math.max(0, Math.min(elapsed, 50)) / 1000;
       let animating = false;
       for (const [name, tint] of targets) {
-        const goal = name === target || name === focused ? MathUtils.clamp(appearance.highlightStrength, 0, 1) : 0;
+        const goal = name === target ? MathUtils.clamp(appearance.highlightStrength, 0, 1) : 0;
         tint.strength.value = fade(tint.strength.value, goal, 10, seconds);
         tint.group.visible = tint.strength.value > 0;
         animating ||= tint.strength.value !== goal;

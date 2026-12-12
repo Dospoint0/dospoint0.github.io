@@ -1,4 +1,5 @@
-// Node 22+; run a dedicated Firefox with WebDriver BiDi (see check-projection-browser.mjs --help).
+// Node 22+; run against a bundled preview built with VITE_PROJECTION_DIAGNOSTICS=1.
+// Use a dedicated Firefox with WebDriver BiDi (see check-projection-browser.mjs --help).
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 
@@ -169,10 +170,25 @@ try {
   await activate('#list [data-object=clipboard]');
   await page(`await wait(()=>!el('#read-note').hidden,'Clipboard focus');`);
   await activate('#read-note');
-  assert.equal(await page(`return Boolean(el('#note').open && (el('#resume-transcript').textContent.includes('Naif') || el('#resume-transcript a[href*="naiflohani.com/Portfolio"]')));`), true);
-  await page(`const tab=el('#previous-page');tab.focus();tab.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
+  await page(`await wait(()=>el('#note').open&&el('#resume-transcript h3')?.textContent.includes('Naif'),'Résumé content');`);
+  const sheet = () => page(`await paint();
+    const dialog=el('#note'), panel=el('#dossier-resume'), rect=dialog.getBoundingClientRect();
+    return { size:[rect.width,rect.height], fitsViewport:rect.left>=0&&rect.top>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight,
+      overflowY:panel.scrollHeight-panel.clientHeight, overflowX:panel.scrollWidth-panel.clientWidth };`);
+  assert.deepEqual(await sheet(), {size:[816,1056], fitsViewport:true, overflowY:0, overflowX:0});
+  await viewport(1366,768);
+  const laptopSheet = await sheet();
+  assert.deepEqual(laptopSheet.size,[816,752]);
+  assert.ok(laptopSheet.fitsViewport && laptopSheet.overflowX === 0, JSON.stringify(laptopSheet));
+  await viewport(390,844,3);
+  const mobileSheet = await sheet();
+  assert.deepEqual(mobileSheet.size,[374,828]);
+  assert.ok(mobileSheet.fitsViewport && mobileSheet.overflowY > 0 && mobileSheet.overflowX === 0, JSON.stringify(mobileSheet));
+  await viewport(1920,1080);
+  await page(`const tab=el('#previous-page');tab.focus();tab.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
     if(el('#dossier-report').hidden || !el('#dossier-resume').hidden || el('#next-page').getAttribute('aria-selected')!=='true' ||
       el('#next-page').textContent.trim()!=='About me' || document.activeElement!==el('#next-page'))throw Error('About me tab');
+    await wait(()=>el('#report-transcript').textContent.includes('a penchant for telling stories'),'Updated About me');
     click('#previous-page');if(el('#dossier-resume').hidden)throw Error('Résumé tab');`);
   if (nativeFocus) await press('\uE00C');
   else await page(`click('#note [data-close]');`);
@@ -186,16 +202,31 @@ try {
     if(el('#display').hidden||el('#display iframe')?.src!==url||el('#scene-destination').hidden||el('#scene-destination').href!==url)throw Error('Portfolio screen and new-tab link');
     const terminalTip=el('#markers [data-object=computer_screen] .marker-tip');
     if(terminalTip.textContent!=='My portfolio'||getComputedStyle(terminalTip).display==='none'||terminalTip.parentElement.hidden)throw Error('Computer close-up tooltip');
-    await back(); focus('wall_clock'); await wait(()=>el('#caption').textContent.startsWith('Prayer times'),'Clock'); await back();
-    const launches=[];window.open=(...args)=>{launches.push(args);return null;};focus('calendar');
+    const launches=[];window.open=(...args)=>{launches.push(args);return null;};
+    await back(); focus('wall_clock');
+    const destination=el('#scene-destination'), prayer='https://naiflohani.com/wallprayer';
+    await wait(()=>!destination.hidden&&destination.textContent==='Open prayer times','Clock');
+    if(destination.href!==prayer || launches.length)throw Error('Salah app link');
+    click('#markers [data-object=wall_clock]');
+    if(launches.pop()?.[0]!==prayer)throw Error('Second selection of clock did not open Salah app');
+    await back(); focus('calendar');
     if(launches.length) throw Error('First calendar selection opened the scheduler');
     await wait(()=>!el('#scene-destination').hidden&&el('#scene-destination').textContent==='Open scheduler','Calendar view ready');
     if(launches.length) throw Error('Calendar arrival opened the scheduler automatically');
     const calendarTip=el('#markers [data-object=calendar] .marker-tip');
     if(calendarTip.parentElement.hidden||getComputedStyle(calendarTip).display==='none')throw Error('Calendar close-up tooltip');
-    const highlight=window.__projectionRoom?.overlayScene.getObjectByName('NAV_calendar-hover');
-    if(highlight&&!highlight.visible)throw Error('Calendar close-up glow');
-    const motion=window.__projectionRoom?.motion;
+    const room=window.__projectionRoom;
+    if(room) {
+      const highlight=room.overlayScene.getObjectByName('NAV_calendar-hover');
+      const glints=room.contentScene.getObjectByName('projection-shimmer');
+      const names=()=>glints.children.filter(g=>g.visible).map(g=>g.name).join(',');
+      calendarTip.parentElement.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));
+      await wait(()=>!highlight.visible,'Selected wash faded even under pointer');
+      await wait(()=>names()==='NAV_calendar-shimmer','First close-up glint');
+      await wait(()=>!names(),'First glint ended');
+      await wait(()=>names()==='NAV_calendar-shimmer','Selected object glinted again');
+    }
+    const motion=room?.motion;
     if(motion&&(motion.moving||motion.destination!=='CAM_calendar_dossier')) throw Error('Calendar did not settle at its camera');
     const canvas=el('#room'),r=canvas.getBoundingClientRect();
     for(const event of ['pointerdown','pointerup']) canvas.dispatchEvent(new PointerEvent(event,{isPrimary:true,pointerId:1,button:0,
@@ -223,6 +254,8 @@ try {
   console.log('Keyboard, room menu, dossier, terminal, clock, scheduler, mail validation, audio preferences, lighting, and credits passed.');
 
   if (await page(`return !!window.__projectionRoom;`)) {
+    // Isolate receiver diffs from the room's idle glints.
+    await page(`window.__shimmer.setPaused(true);`);
     async function pixels() {
       const element = await send('script.evaluate', { expression: 'document.querySelector("#room")', target: { context }, awaitPromise: false });
       const { data } = await call('browsingContext.captureScreenshot', { clip: { type: 'element', element: { sharedId: element.result.sharedId } } });
@@ -259,7 +292,7 @@ try {
         assert.ok(inside>20 && outside===0, `${sceneName} compositing must be present and stay on the receiver`);
       }
     }
-    await page(`window.__projectionRoom.navigate('CAM_home');await wait(()=>!window.__projectionRoom.motion.moving,'Return home');`);
+    await page(`window.__projectionRoom.navigate('CAM_home');await wait(()=>!window.__projectionRoom.motion.moving,'Return home');window.__shimmer.setPaused(false);`);
   }
 
   for (const [width,height,dpr] of [[1920,1080,1],[2560,1440,1],[2560,1600,1],[3440,1440,1],[844,390,2],[390,844,3]]) {
