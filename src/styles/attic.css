@@ -537,30 +537,95 @@ h2 {
   font: 1rem/1.55 "Courier New", "Liberation Mono", monospace;
 }
 #letter.letter { width: min(38rem, calc(100% - 2rem)); background: #eee2c4; }
-/* US Letter at 100% (816 × 1056 CSS pixels). Clamp each axis to the viewport
-   independently so a shorter screen doesn't also narrow the reading column. */
+/* The résumé sheet is US Letter at 100% zoom: 8.5 × 11 CSS inches (816 × 1056 CSS px).
+   The folder is sized around that sheet — its padding, border, scrollbar gutters and
+   heading — so the page itself is never narrowed while the viewport has room. Height
+   only clamps to the viewport (the panel scrolls); width only shrinks on narrow screens,
+   where the page scales down as a whole instead of reflowing. */
 #note.dossier {
-  width: min(8.5in, calc(100vw - 1rem));
-  height: min(11in, calc(100dvh - 1rem));
+  --sheet: 8.5in;
+  --pad: clamp(.5rem, 2vw, 1.25rem);
+  --panel-pad: clamp(.4rem, 1.4vw, .9rem);
+  --gutters: 1.5rem; /* both-edge scrollbar gutters (overlay scrollbars just widen the margins) */
+  width: min(calc(var(--sheet) + 2 * var(--pad) + 2 * var(--panel-pad) + var(--gutters) + 4px), calc(100vw - 1rem));
+  height: min(calc(11in + 2 * var(--pad) + 2 * var(--panel-pad) + 7rem), calc(100dvh - 1rem));
   max-width: none;
   max-height: none;
-  padding: clamp(.65rem, 2.5vw, 1.5rem);
+  padding: var(--pad);
   overflow: hidden;
 }
 #note.dossier[open] { display: flex; flex-direction: column; }
 #note.dossier .paper-heading { flex: none; margin-bottom: .6rem; padding-bottom: .45rem; }
 #note.dossier .paper-heading h2 { font-size: clamp(1.05rem, 3vw, 1.45rem); }
-.dossier-page-head {
+#dossier-report > h3 { margin: 0 0 .45rem; }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.dossier-actions {
+  grid-area: 1 / 2;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: .3rem 1rem;
+  align-items: center;
+  justify-content: end;
+  gap: .25rem .9rem;
+  padding: 0 0 .35rem .5rem;
+  font: 700 .85rem/1.2 "Courier New", monospace;
+  letter-spacing: .04em;
 }
-.dossier-page-head h3, #dossier-report > h3 { margin: 0 0 .45rem; }
-.dossier-download { font: 700 .85rem/1.2 "Courier New", monospace; letter-spacing: .04em; }
-#dossier-resume { padding: .85rem; }
-#resume-transcript { font: .85rem/1.13 "Times New Roman", "Liberation Serif", Times, serif; }
+#note .dossier-actions button {
+  padding: .2rem .45rem;
+  border: 1px solid #826a4e;
+  border-radius: .2rem;
+  font: inherit;
+  cursor: pointer;
+}
+#note .dossier-actions [aria-pressed='true'] { background: #c9ad7e; }
+@media (max-width: 600px) {
+  #note .dossier-folder { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+  #note .dossier-actions { grid-area: 1 / 1; justify-content: start; padding: 0 0 .5rem; font-size: .8rem; }
+  #note .dossier-tabs { grid-area: 2 / 1; }
+  #note .dossier-folder [role='tabpanel'] { grid-row: 3; }
+}
+#dossier-resume {
+  padding: var(--panel-pad);
+  scrollbar-gutter: stable both-edges;
+  scrollbar-width: thin;
+  scrollbar-color: #8d7659 transparent;
+  background: #cdb88f;
+  box-shadow: inset 0 0 1.5rem #6b4c2a40;
+}
+.dossier-sheet {
+  position: relative;
+  width: var(--sheet);
+  max-width: 100%;
+  aspect-ratio: 8.5 / 11;
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 1px 2px #3a2a1a55, 0 .35rem 1.2rem #3a2a1a40;
+}
+.dossier-sheet img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sheet-link {
+  position: absolute;
+  border-radius: 2px;
+}
+.sheet-link:hover { background: #2a5fd41a; }
+#note .sheet-link:focus-visible { outline: 2px solid #78352d; outline-offset: 1px; }
+#resume-transcript {
+  max-width: var(--sheet);
+  margin: 0 auto;
+  padding: clamp(.75rem, 4vw, 3rem) clamp(.75rem, 5vw, 4.5rem);
+  background: #efe2c1;
+  font: .95rem/1.25 "Times New Roman", "Liberation Serif", Times, serif;
+}
 #resume-transcript h3 { font-size: 1.35rem; margin: 0 0 .25em; }
 #resume-transcript h4 { font-size: 1em; margin: .4em 0 .12em; border-bottom: 1px solid #826a4e80; }
 #resume-transcript p { margin: 0 0 .12em; }
@@ -596,10 +661,13 @@ h2 {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr);
+  align-items: end;
 }
 .dossier-folder [role='tabpanel'] {
   grid-row: 2;
+  grid-column: 1 / -1;
+  align-self: stretch;
   padding: clamp(.65rem, 2vw, 1.25rem);
   border: 1px solid #826a4e;
   background: #efe2c1;
@@ -661,7 +729,70 @@ h2 {
   border-radius: 4%;
   background: #08120b;
 }
-.bunker-screen iframe { border: 0; width: 100%; height: 100%; }
+.bunker-screen iframe { display: block; border: 0; width: 100%; height: 100%; }
+/* Tube strike each time the screen is shown ([hidden] is display:none, so it restarts). */
+#display.bunker-screen:not([hidden]) { animation: crt-strike .62s cubic-bezier(.2, .7, .3, 1) backwards; }
+@keyframes crt-strike {
+  0% { clip-path: inset(49.4% 47% round 4%); filter: brightness(3.2) saturate(0); }
+  20% { clip-path: inset(49.2% 0 round 4%); filter: brightness(2.4) saturate(.3); }
+  58% { clip-path: inset(0 round 4%); filter: brightness(1.35); }
+  100% { clip-path: inset(0 round 4%); filter: brightness(1); }
+}
+.crt-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    /* tube curvature: darker, slightly warped corners */
+    radial-gradient(ellipse 115% 95% at 50% 50%, transparent 55%, #0806045c 86%, #000000a8 100%),
+    /* scanlines */
+    repeating-linear-gradient(to bottom, transparent 0 1px, #0a0e0838 1px 2px, transparent 2px 3px),
+    /* aperture grille */
+    repeating-linear-gradient(to right, #ff3c280d 0 1px, #3cff5a09 1px 2px, #325aff0d 2px 3px),
+    /* faint phosphor cast */
+    linear-gradient(#9cc07a0a, #9cc07a0a);
+  box-shadow: inset 0 0 2.4rem #000000a0, inset 0 0 .35rem #b6b46740;
+  animation: crt-flicker 5s steps(1, end) infinite;
+}
+/* Rolling refresh band. */
+.crt-glass::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -22%;
+  height: 22%;
+  background: linear-gradient(to bottom, transparent, #e4ecc80d 45%, #e4ecc814 55%, transparent);
+  animation: crt-roll 8s linear infinite;
+}
+/* Glass glare. */
+.crt-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 28% 14%, #fffbe814, transparent 70%),
+    linear-gradient(160deg, #ffffff08 0 30%, transparent 46%);
+  mix-blend-mode: screen;
+}
+@keyframes crt-roll { to { transform: translateY(555%); } }
+@keyframes crt-flicker {
+  0%, 100% { opacity: 1; }
+  12% { opacity: .9; }
+  13% { opacity: 1; }
+  47% { opacity: .94; }
+  48% { opacity: 1; }
+  81% { opacity: .88; }
+  82% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #display.bunker-screen:not([hidden]) { animation: none; }
+  .crt-glass, .crt-glass::before { animation: none; }
+  .crt-glass::before { display: none; }
+}
 
 .lighting-preview {
   display: grid;

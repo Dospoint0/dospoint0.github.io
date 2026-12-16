@@ -69,7 +69,19 @@
             <button id="previous-page" type="button" role="tab" aria-selected="true" aria-controls="dossier-resume">Résumé</button>
             <button id="next-page" type="button" role="tab" aria-selected="false" aria-controls="dossier-report" tabindex="-1">About me</button>
           </div>
-          <section id="dossier-resume" role="tabpanel" aria-labelledby="previous-page" tabindex="0"><div class="dossier-page-head"><h3>Résumé</h3><a class="dossier-download" href="resume/Naif-Lohani-Resume.pdf" download="Naif-Lohani-Resume.pdf">Download PDF</a></div><article id="resume-transcript"></article></section>
+          <div id="resume-actions" class="dossier-actions">
+            <button id="resume-text" type="button" aria-pressed="false" aria-controls="dossier-resume">Text version</button>
+            <a href="resume/Naif-Lohani-Resume.pdf" target="_blank" rel="noopener">Open PDF</a>
+            <a class="dossier-download" href="resume/Naif-Lohani-Resume.pdf" download="Naif-Lohani-Resume.pdf">Download PDF</a>
+          </div>
+          <section id="dossier-resume" role="tabpanel" aria-labelledby="previous-page" tabindex="0">
+            <h3 class="visually-hidden">Résumé</h3>
+            <figure id="resume-sheet" class="dossier-sheet">
+              <img id="resume-page" width="816" height="1056" decoding="async"
+                alt="Naif Lohani’s one-page résumé, shown exactly as the PDF. Choose “Text version” for a readable transcript.">
+            </figure>
+            <article id="resume-transcript" hidden></article>
+          </section>
           <section id="dossier-report" role="tabpanel" aria-labelledby="next-page" tabindex="0" hidden><h3>About me</h3><article id="report-transcript"></article></section>
         </div>
       </dialog>

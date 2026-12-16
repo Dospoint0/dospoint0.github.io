@@ -14,5 +14,5 @@ export const productionAssets = [
   ...audioFiles,
   'fonts/punk-kid.ttf', 'fonts/punk-kid-license.txt', 'images/painting.jpg',
   'markdowns/Intelligence Report.md', 'markdowns/Resume- Software Engineering.md',
-  'resume/Naif-Lohani-Resume.pdf',
+  'resume/Naif-Lohani-Resume.pdf', 'resume/Naif-Lohani-Resume.svg', 'resume/Naif-Lohani-Resume.json',
 ];

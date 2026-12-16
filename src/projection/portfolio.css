@@ -2,6 +2,11 @@
   background: #12100c;
 }
 
+.portfolio-room-viewport {
+  position: absolute;
+  inset: 0;
+}
+
 .portfolio-projection-stage {
   position: absolute;
   left: 50%;
@@ -35,6 +40,26 @@
 
 #app[data-renderer='projection'] #scene-shell > footer #caption {
   max-width: 100%;
+}
+
+.portfolio-direct-link,
+#app[data-renderer='projection'] #scene-destination {
+  display: inline-grid;
+  align-items: center;
+  padding: .52rem .82rem;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--shade);
+  color: var(--ink);
+  font: .85rem/1.4 ui-monospace, monospace;
+  text-underline-offset: .16em;
+}
+
+.portfolio-direct-link {
+  min-height: 44px;
+  background: var(--ink);
+  color: var(--panel);
+  font-weight: 700;
 }
 
 .portfolio-projection-stage .marker[data-object='desk_lamp'] {
@@ -75,4 +100,110 @@
   flex-basis: 100%;
   color: var(--quiet);
   font-size: 0.85rem;
+}
+
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  #app[data-renderer='projection'] #scene-shell > :is(header, footer) {
+    left: max(.75rem, env(safe-area-inset-left));
+    right: max(.75rem, env(safe-area-inset-right));
+  }
+
+  #app[data-renderer='projection'] #scene-shell > header {
+    top: max(.75rem, env(safe-area-inset-top));
+  }
+
+  #app[data-renderer='projection'] #scene-shell > footer {
+    bottom: calc(2.5rem + env(safe-area-inset-bottom));
+  }
+
+  #app[data-renderer='projection'] #scene-shell > :is(header, footer) :is(button, a) {
+    min-height: 44px;
+  }
+
+  #app[data-renderer='projection'] #room-menu { min-width: 44px; }
+  #app[data-renderer='projection'] #legend { padding-inline: .5rem; }
+
+  #app[data-renderer='projection'] #directory {
+    padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+      max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    overscroll-behavior: contain;
+  }
+
+  #app[data-renderer='projection'] #directory button { min-height: 44px; }
+  #app[data-renderer='projection'] #directory #list button { align-items: center; }
+  #app[data-renderer='projection'] #directory #list span { text-align: right; }
+
+  /*
+   * Small frames have no room for leader lines: the label sits directly on its object and
+   * is itself the tap target. --tip-shift (set per frame) keeps edge labels inside the stage.
+   * With the legend switched off the plain dots return, so the props stay discoverable.
+   */
+  .portfolio-projection-stage #markers:not(.without-tips) .marker::before,
+  .portfolio-projection-stage #markers .marker-tip::after { display: none; }
+  .portfolio-projection-stage #markers .marker-tip {
+    top: 50%;
+    left: calc(50% + var(--tip-shift, 0px));
+    transform: translate(-50%, -50%);
+    max-width: 9.5rem;
+    padding: .2rem .4rem;
+    font-size: .7rem;
+    text-align: center;
+    opacity: .88;
+    pointer-events: auto;
+    box-shadow: 0 1px 6px #0d0b07cc;
+  }
+  .portfolio-projection-stage #markers .marker:is(.active, :focus-visible) .marker-tip {
+    opacity: 1;
+    border-color: #e3d5ab;
+  }
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  #app[data-renderer='projection'] #scene-shell {
+    display: flex;
+    flex-direction: column;
+    padding-block-end: calc(2.5rem + env(safe-area-inset-bottom));
+    background: radial-gradient(ellipse at 50% 50%, #262015, #12100c 75%);
+  }
+
+  #app[data-renderer='projection']:has(#directory[open]) #scene-shell { transform: none; }
+  #app[data-renderer='projection'] #directory::backdrop { background: #100e0980; }
+
+  #app[data-renderer='projection'] #scene-shell > :is(header, footer) {
+    position: relative;
+    inset: auto;
+    flex: none;
+    margin-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right));
+  }
+
+  #app[data-renderer='projection'] #scene-shell > header {
+    padding-block: max(.75rem, env(safe-area-inset-top)) .75rem;
+  }
+
+  .portfolio-room-viewport {
+    position: relative;
+    inset: auto;
+    aspect-ratio: 16 / 9;
+    min-height: 0;
+    margin-block-start: auto;
+    background: #12100c;
+  }
+
+  .portfolio-projection-stage { width: 100%; max-height: 100%; }
+
+  #app[data-renderer='projection'] #scene-shell > footer {
+    align-items: stretch;
+    margin-block: .75rem auto;
+  }
+
+  #app[data-renderer='projection'] #caption {
+    flex-basis: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: #eee2c6;
+    background: none;
+  }
+
+  .portfolio-direct-link { flex: 1 1 auto; text-align: center; }
 }

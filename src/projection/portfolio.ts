@@ -64,7 +64,10 @@ export class ProjectionPortfolio {
   private readonly canvas = el<HTMLCanvasElement>('room');
   private readonly directory = el<HTMLDialogElement>('directory');
   private readonly caption = el('caption');
+  private readonly viewport = document.createElement('div');
   private readonly stage = document.createElement('div');
+  private readonly directPortfolio = matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse)');
+  private readonly portfolioLink = document.createElement('a');
   private readonly fallback = document.createElement('img');
   private readonly retry = document.createElement('button');
   private fallbackTriedAlternate = false;
@@ -84,6 +87,7 @@ export class ProjectionPortfolio {
   private hoverVisuals?: ReturnType<typeof makeProjectionHover>;
   private shimmer?: ReturnType<typeof makeProjectionShimmer>;
   private radio?: ReturnType<typeof makeProjectionRadio>;
+  private createScreen?: () => BunkerScreen;
   private screen?: BunkerScreen;
   private hovered: ObjectId | null = null;
   private focus: FocusId | null = null;
@@ -109,11 +113,20 @@ export class ProjectionPortfolio {
 
   constructor() {
     this.app.dataset.renderer = 'projection';
+    this.viewport.className = 'portfolio-room-viewport';
     this.stage.className = 'portfolio-projection-stage';
     this.fallback.alt = 'The bunker worktable';
     this.fallback.hidden = true;
-    this.canvas.before(this.stage);
+    this.caption.parentElement!.before(this.viewport);
+    this.viewport.append(this.stage);
     this.stage.append(this.fallback, this.canvas, el('markers'), el('display'));
+    this.portfolioLink.className = 'portfolio-direct-link';
+    this.portfolioLink.href = portfolioWebsite;
+    this.portfolioLink.target = '_blank';
+    this.portfolioLink.rel = 'noopener noreferrer';
+    this.portfolioLink.textContent = 'Open portfolio (new tab)';
+    this.portfolioLink.hidden = true;
+    this.caption.after(this.portfolioLink);
     this.retry.type = 'button';
     this.retry.hidden = true;
     this.retry.textContent = 'Retry graphics';
@@ -121,7 +134,7 @@ export class ProjectionPortfolio {
     this.dossier = loadDossierContent(this.controller.signal);
     this.audio.onUnlock(() => this.syncAmbience());
     this.room = new ProjectionRoom(this.canvas, {
-      viewport: this.shell,
+      viewport: this.viewport,
       initialCamera: 'CAM_home',
       initialDay: false,
       initialQuality: this.qualityMode,
@@ -182,7 +195,7 @@ export class ProjectionPortfolio {
     room.addLayer(terminal);
     const closeup = deriveTerminalCamera(room.master, terminal.screen).camera;
     room.addCamera(closeup);
-    this.screen = new BunkerScreen(terminal.screen, closeup, el('display'), terminalResumeStatus);
+    this.createScreen = () => new BunkerScreen(terminal.screen, closeup, el('display'), terminalResumeStatus);
     const radio = this.radio = makeProjectionRadio(root, room.master, room.images);
     radio.update(this.soundOn);
     room.addLayer(radio);
@@ -254,6 +267,7 @@ export class ProjectionPortfolio {
   private label(id: ObjectId) {
     if (id === 'desk_lamp') return this.day ? 'Night Mode' : 'Light Mode';
     if (id === 'radio') return this.soundOn ? 'Sound off' : 'Sound on';
+    if (id === 'computer_screen' && this.directPortfolio.matches) return 'Portfolio ↗';
     return objects[id][1];
   }
 
@@ -261,7 +275,7 @@ export class ProjectionPortfolio {
     for (const [id, { tip, marker, itemLabel }] of this.objects) {
       const label = this.label(id);
       tip.textContent = itemLabel.textContent = label;
-      marker.setAttribute('aria-label', `${objects[id][0]} · ${label}`);
+      marker.setAttribute('aria-label', `${objects[id][0]} · ${label.replace('↗', '(opens a new tab)')}`);
       if (id === 'radio' || id === 'desk_lamp') {
         const pressed = String(id === 'radio' ? this.soundOn : this.day);
         marker.setAttribute('aria-pressed', pressed);
@@ -286,6 +300,12 @@ export class ProjectionPortfolio {
 
   private bindControls() {
     const opts = { signal: this.controller.signal };
+    this.directPortfolio.addEventListener('change', () => {
+      this.syncLabels();
+      if (this.directPortfolio.matches && this.focus === 'computer_screen') this.home();
+      else this.updatePortfolioLink();
+    }, opts);
+    this.updatePortfolioLink();
     this.retry.addEventListener('click', () => location.reload(), opts);
     this.fallback.addEventListener('error', () => {
       if (!this.fallbackMode) return;
@@ -436,6 +456,10 @@ export class ProjectionPortfolio {
     if (cue) this.audio.playCued(cue, 0.8);
   }
 
+  private updatePortfolioLink() {
+    this.portfolioLink.hidden = !this.directPortfolio.matches || this.focus !== null;
+  }
+
   private activate(id: ObjectId) {
     void this.audio.unlock();
     if (id === 'radio') { this.toggleSound(); return; }
@@ -448,6 +472,7 @@ export class ProjectionPortfolio {
     this.leaveScene();
     this.restoreFocus ??= document.activeElement?.closest<HTMLButtonElement>('.marker') ?? el('room-menu');
     this.focus = id;
+    this.updatePortfolioLink();
     this.returning = false;
     this.pending = this.ready && !this.fallbackMode;
     this.syncHighlight();
@@ -469,6 +494,17 @@ export class ProjectionPortfolio {
   private arrive(id: FocusId, spatial = true) {
     this.pending = false;
     el('markers').hidden = !spatial;
+    if (id === 'computer_screen' && this.directPortfolio.matches) {
+      // Phone-sized frames are too small for the in-screen site: the camera still settles on
+      // the terminal, then the portfolio opens in a new tab. The camera move is short enough
+      // to stay within the tap's user activation in current browsers; if a popup blocker
+      // still intervenes, tapping the screen again or the offered link opens it directly.
+      this.caption.textContent = 'Portfolio · opening in a new tab (tap the screen again if it did not open)';
+      this.offer(portfolioWebsite, 'Open my portfolio in a new tab');
+      this.openPortfolio();
+      this.syncHighlight();
+      return;
+    }
     if (id === 'mail') this.useFocusedObject(id);
     else if (id === 'calendar') {
       this.caption.textContent = spatial ? 'Calendar · Select again to open scheduler' : 'Calendar';
@@ -480,6 +516,7 @@ export class ProjectionPortfolio {
     } else {
       this.caption.textContent = terminalResumeStatus;
       if (spatial) {
+        this.screen ??= this.createScreen?.();
         this.screen?.open(portfolioWebsite);
         this.crtOn = true;
         void this.audio.play('crt_on');
@@ -516,8 +553,12 @@ export class ProjectionPortfolio {
     } else if (id === 'wall_clock') {
       window.open(prayer, '_blank', 'noopener,noreferrer');
     } else if (id === 'computer_screen') {
-      window.open(portfolioWebsite, '_blank', 'noopener,noreferrer');
+      this.openPortfolio();
     }
+  }
+
+  private openPortfolio() {
+    window.open(portfolioWebsite, '_blank', 'noopener,noreferrer');
   }
 
   private showDossierPage(page: number) {
@@ -603,6 +644,7 @@ export class ProjectionPortfolio {
   private home() {
     this.clearFocusUI();
     this.focus = null;
+    this.updatePortfolioLink();
     this.pending = false;
     this.returning = this.ready && !this.fallbackMode;
     delete this.app.dataset.focus;
@@ -679,6 +721,9 @@ export class ProjectionPortfolio {
     }
     if (el('markers').hidden) return;
     const checkVisibility = now - this.lastVisibility > 180 || this.lastPose !== this.room.motion.destination;
+    // Compact (phone) labels sit on their object; read widths before any style writes.
+    const compact = this.directPortfolio.matches;
+    const tipWidths = compact ? new Map([...this.objects].map(([id, state]) => [id, state.tip.offsetWidth])) : null;
     for (const [id, state] of this.objects) {
       if (!state.anchor) continue;
       const point = this.projected.copy(state.anchor).project(camera);
@@ -694,10 +739,13 @@ export class ProjectionPortfolio {
         const topY = this.projectedExtent.copy(top).project(camera).y;
         lift = 0.35 * Math.abs(topY - bottomY) * this.room.height / 2;
       }
-      const besideScreen = id === 'computer_screen' && this.focus === id && !this.pending;
+      const besideScreen = id === 'computer_screen' && this.focus === id && !this.pending && !compact;
       const x = besideScreen ? this.room.width * .90 : (point.x + 1) * this.room.width / 2;
       const y = besideScreen ? this.room.height * .14 : (1 - point.y) * this.room.height / 2 - lift;
       state.marker.style.transform = `translate(${x}px,${y}px)`;
+      const half = (tipWidths?.get(id) ?? 0) / 2, edge = 4;
+      const shift = !half ? 0 : Math.min(Math.max(x - half, edge), Math.max(edge, this.room.width - edge - 2 * half)) + half - x;
+      state.tip.style.setProperty('--tip-shift', `${shift.toFixed(1)}px`);
       // Point the callout inward when it would otherwise clip on a close-up or short frame.
       state.marker.classList.toggle('tip-below', id === 'wall_clock' || y < 86);
     }
@@ -742,13 +790,15 @@ export class ProjectionPortfolio {
     el('display').replaceChildren();
     this.quality.parentElement?.remove();
     this.retry.remove();
+    this.portfolioLink.remove();
     if ((import.meta.env.DEV || import.meta.env.VITE_PROJECTION_DIAGNOSTICS === '1') &&
         (window as Window & { __projectionRoom?: ProjectionRoom }).__projectionRoom === this.room) {
       Reflect.deleteProperty(window, '__projectionRoom');
       Reflect.deleteProperty(window, '__shimmer');
     }
-    this.stage.before(this.canvas, el('markers'), el('display'));
-    this.stage.remove();
+    this.shell.prepend(this.canvas);
+    this.viewport.before(el('markers'), el('display'));
+    this.viewport.remove();
     this.canvas.hidden = false;
     this.canvas.removeAttribute('style');
     delete this.app.dataset.renderer;

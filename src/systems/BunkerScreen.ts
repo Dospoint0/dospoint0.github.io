@@ -31,7 +31,12 @@ export class BunkerScreen {
     host.style.top = `${this.bounds.top * 100}%`;
     host.style.width = `${this.bounds.width * 100}%`;
     host.style.height = `${this.bounds.height * 100}%`;
-    host.append(this.frame);
+    // CRT glass over the page: scanlines, aperture grille, phosphor flicker, a rolling refresh
+    // band, tube vignette and a power-on strike. Pointer events pass through to the iframe.
+    const glass = document.createElement('div');
+    glass.className = 'crt-glass';
+    glass.setAttribute('aria-hidden', 'true');
+    host.append(this.frame, glass);
   }
 
   open(url: string) {

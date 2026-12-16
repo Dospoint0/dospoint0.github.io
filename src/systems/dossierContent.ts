@@ -47,6 +47,7 @@ export function selectDossierTab(index: number) {
     tab.tabIndex = selected ? 0 : -1;
     document.getElementById(tab.getAttribute('aria-controls')!)!.hidden = !selected;
   });
+  document.getElementById('resume-actions')!.hidden = index !== 0;
   document.getElementById('note')!.scrollTop = 0;
 }
 
@@ -67,7 +68,61 @@ export function bindDossierTabs(signal: AbortSignal, select: (index: number) => 
   });
 }
 
+interface ResumeLinks {
+  links: { href: string; left: number; top: number; width: number; height: number }[];
+}
+
+function linkLabel(href: string) {
+  if (href.startsWith('mailto:')) return `Email ${href.slice(7)}`;
+  const url = new URL(href);
+  return `${url.hostname.replace(/^www\./, '')}${url.pathname.replace(/\/$/, '')} (opens in a new tab)`;
+}
+
+function showResumeText(show: boolean) {
+  const toggle = document.getElementById('resume-text')!;
+  toggle.setAttribute('aria-pressed', String(show));
+  document.getElementById('resume-sheet')!.hidden = show;
+  document.getElementById('resume-transcript')!.hidden = !show;
+}
+
+/**
+ * Show the résumé page exactly as printed: a vector render of the PDF (scripts/render-resume.mjs)
+ * at 8.5 × 11 CSS inches, with the PDF's own link rectangles laid over it. The Markdown
+ * transcript stays available behind “Text version” and replaces the page if the render fails.
+ */
+function mountResumeSheet(signal: AbortSignal) {
+  const sheet = document.getElementById('resume-sheet')!;
+  const page = document.getElementById('resume-page') as HTMLImageElement;
+  const toggle = document.getElementById('resume-text')!;
+  toggle.addEventListener('click', () => showResumeText(toggle.getAttribute('aria-pressed') !== 'true'), { signal });
+  page.addEventListener('error', () => showResumeText(true), { signal, once: true });
+  page.src = assetUrl('resume/Naif-Lohani-Resume.svg');
+  void fetch(assetUrl('resume/Naif-Lohani-Resume.json'), { signal })
+    .then((response) => response.ok ? response.json() as Promise<ResumeLinks> : undefined)
+    .then((data) => {
+      if (signal.aborted || !data) return;
+      sheet.querySelectorAll('.sheet-link').forEach((link) => link.remove());
+      for (const { href, left, top, width, height } of data.links) {
+        if (!/^(https:|mailto:)/.test(href)) continue;
+        const link = document.createElement('a');
+        link.className = 'sheet-link';
+        link.href = href;
+        if (!href.startsWith('mailto:')) {
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        }
+        link.setAttribute('aria-label', linkLabel(href));
+        Object.assign(link.style, {
+          left: `${left * 100}%`, top: `${top * 100}%`, width: `${width * 100}%`, height: `${height * 100}%`,
+        });
+        sheet.append(link);
+      }
+    })
+    .catch(() => { /* The page still renders; its links are also in the text version. */ });
+}
+
 export function loadDossierContent(signal: AbortSignal) {
+  mountResumeSheet(signal);
   const pages = [
     { file: 'Resume- Software Engineering.md', id: 'resume-transcript' },
     { file: 'Intelligence Report.md', id: 'report-transcript' },

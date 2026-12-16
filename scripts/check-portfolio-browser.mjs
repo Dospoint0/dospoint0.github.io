@@ -171,19 +171,32 @@ try {
   await page(`await wait(()=>!el('#read-note').hidden,'Clipboard focus');`);
   await activate('#read-note');
   await page(`await wait(()=>el('#note').open&&el('#resume-transcript h3')?.textContent.includes('Naif'),'Résumé content');`);
+  await page(`await wait(()=>el('#resume-page').complete&&el('#resume-page').naturalWidth>0,'Résumé page render');
+    await wait(()=>el('#resume-sheet').querySelectorAll('.sheet-link').length===4,'Résumé PDF links');`);
+  // The PDF page itself is US Letter at 100% (816 × 1056); the folder grows around it.
   const sheet = () => page(`await paint();
-    const dialog=el('#note'), panel=el('#dossier-resume'), rect=dialog.getBoundingClientRect();
-    return { size:[rect.width,rect.height], fitsViewport:rect.left>=0&&rect.top>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight,
+    const dialog=el('#note'), panel=el('#dossier-resume'), rect=dialog.getBoundingClientRect(), paper=el('#resume-sheet').getBoundingClientRect();
+    const p=panel.getBoundingClientRect();
+    return { size:[rect.width,rect.height], paper:[paper.width,paper.height],
+      centered:Math.abs((paper.left-p.left)-(p.right-paper.right))<=1,
+      fitsViewport:rect.left>=0&&rect.top>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight,
       overflowY:panel.scrollHeight-panel.clientHeight, overflowX:panel.scrollWidth-panel.clientWidth };`);
-  assert.deepEqual(await sheet(), {size:[816,1056], fitsViewport:true, overflowY:0, overflowX:0});
+  const desktopSheet = await sheet();
+  assert.deepEqual(desktopSheet.paper,[816,1056], JSON.stringify(desktopSheet));
+  assert.ok(desktopSheet.size[0] > 816 && desktopSheet.size[1] >= 1056 - 16 && desktopSheet.centered &&
+    desktopSheet.fitsViewport && desktopSheet.overflowX === 0, JSON.stringify(desktopSheet));
   await viewport(1366,768);
   const laptopSheet = await sheet();
-  assert.deepEqual(laptopSheet.size,[816,752]);
-  assert.ok(laptopSheet.fitsViewport && laptopSheet.overflowX === 0, JSON.stringify(laptopSheet));
+  assert.equal(laptopSheet.size[1], 752);
+  assert.deepEqual(laptopSheet.paper,[816,1056], JSON.stringify(laptopSheet));
+  assert.ok(laptopSheet.fitsViewport && laptopSheet.centered && laptopSheet.overflowX === 0 && laptopSheet.overflowY > 0, JSON.stringify(laptopSheet));
   await viewport(390,844,3);
   const mobileSheet = await sheet();
   assert.deepEqual(mobileSheet.size,[374,828]);
-  assert.ok(mobileSheet.fitsViewport && mobileSheet.overflowY > 0 && mobileSheet.overflowX === 0, JSON.stringify(mobileSheet));
+  assert.ok(Math.abs(mobileSheet.paper[0] / mobileSheet.paper[1] - 8.5 / 11) < .005, JSON.stringify(mobileSheet));
+  assert.ok(mobileSheet.fitsViewport && mobileSheet.overflowX === 0, JSON.stringify(mobileSheet));
+  await page(`click('#resume-text');if(el('#resume-transcript').hidden||!el('#resume-sheet').hidden)throw Error('Text version');
+    click('#resume-text');if(!el('#resume-transcript').hidden||el('#resume-sheet').hidden)throw Error('Page version');`);
   await viewport(1920,1080);
   await page(`const tab=el('#previous-page');tab.focus();tab.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
     if(el('#dossier-report').hidden || !el('#dossier-resume').hidden || el('#next-page').getAttribute('aria-selected')!=='true' ||
@@ -200,10 +213,17 @@ try {
     if (window.__projectionRoom?.motion.destination && window.__projectionRoom.motion.destination!=='CAM_terminal') throw Error('terminal camera');
     const url='https://naiflohani.com/Portfolio/';
     if(el('#display').hidden||el('#display iframe')?.src!==url||el('#scene-destination').hidden||el('#scene-destination').href!==url)throw Error('Portfolio screen and new-tab link');
+    const glass=el('#display .crt-glass'), glassBox=glass?.getBoundingClientRect(), screenBox=el('#display').getBoundingClientRect();
+    if(!glass||getComputedStyle(glass).pointerEvents!=='none'||Math.abs(glassBox.width-screenBox.width)>1||Math.abs(glassBox.height-screenBox.height)>1)throw Error('CRT overlay over the portfolio screen');
     const terminalTip=el('#markers [data-object=computer_screen] .marker-tip');
-    if(terminalTip.textContent!=='My portfolio'||getComputedStyle(terminalTip).display==='none'||terminalTip.parentElement.hidden)throw Error('Computer close-up tooltip');
-    const launches=[];window.open=(...args)=>{launches.push(args);return null;};
-    await back(); focus('wall_clock');
+    if(terminalTip.textContent!=='My portfolio'||getComputedStyle(terminalTip).display==='none'||terminalTip.parentElement.hidden)throw Error('Computer close-up tooltip');`);
+  await viewport(390,844,3);
+  await page(`await wait(()=>el('#caption').textContent.startsWith('Choose')&&el('#display').hidden&&
+    !el('#display iframe[src]')&&!el('.portfolio-direct-link').hidden,'Resize closed the desktop CRT');`);
+  await viewport(1920,1080);
+  await page(`await wait(()=>el('.portfolio-direct-link').hidden,'Desktop controls');
+    const originalOpen=window.open, launches=[];window.open=(...args)=>{launches.push(args);return null;};
+    focus('wall_clock');
     const destination=el('#scene-destination'), prayer='https://naiflohani.com/wallprayer';
     await wait(()=>!destination.hidden&&destination.textContent==='Open prayer times','Clock');
     if(destination.href!==prayer || launches.length)throw Error('Salah app link');
@@ -236,7 +256,7 @@ try {
     await back();
     focus('mail'); await wait(()=>el('#letter').open,'Mail dialog');
     if (![...el('#letter-form').elements].some(x=>x.name==='email') || el('#letter-form').checkValidity()) throw Error('mail validation');
-    click('#letter [data-close]'); await back();`);
+    click('#letter [data-close]'); await back(); window.open=originalOpen;`);
   await page(`click('#legend'); if(el('#legend').getAttribute('aria-pressed')!=='false')throw Error('legend off'); click('#legend');
     click('#room-menu'); const volume=el('#volume');volume.value='0.45';volume.dispatchEvent(new Event('input'));click('#directory [data-close]');
     if(localStorage.getItem('attic:audio-volume')!=='0.45')throw Error('volume persistence');
@@ -295,7 +315,7 @@ try {
     await page(`window.__projectionRoom.navigate('CAM_home');await wait(()=>!window.__projectionRoom.motion.moving,'Return home');window.__shimmer.setPaused(false);`);
   }
 
-  for (const [width,height,dpr] of [[1920,1080,1],[2560,1440,1],[2560,1600,1],[3440,1440,1],[844,390,2],[390,844,3]]) {
+  for (const [width,height,dpr] of [[1920,1080,1],[2560,1440,1],[2560,1600,1],[3440,1440,1],[844,390,2],[320,568,2],[390,844,3]]) {
     await viewport(width,height,dpr);
     const result = await page(`await paint(); await paint();
       const size=fit(); const v=[innerWidth,innerHeight];const menu=el('#room-menu').getBoundingClientRect();
@@ -305,9 +325,64 @@ try {
     assert.equal(result.dpr,dpr);
     console.log(`${width}×${height} @${dpr} DPR`, result.size);
   }
-  const menu = await page(`const p=el('#room-menu').getBoundingClientRect();return [Math.round(p.x+p.width/2),Math.round(p.y+p.height/2)];`);
-  await tap(...menu);
-  await page(`await wait(()=>el('#directory').open,'Touch menu'); click('#directory [data-close]');`);
+  const layout = await page(`const rect = selector => el(selector).getBoundingClientRect();
+    const scene=rect('#room'), header=rect('#scene-shell > header'), footer=rect('#scene-shell > footer');
+    const link=el('.portfolio-direct-link');
+    return { separated:header.bottom<=scene.top&&scene.bottom<=footer.top&&footer.bottom<=rect('#credits-pull').top,
+      link:!link.hidden&&link.target==='_blank'&&link.href==='https://naiflohani.com/Portfolio/',
+      controls:[rect('#room-menu').width,rect('#legend').height,rect('.portfolio-direct-link').height] };`);
+  assert.ok(layout.separated && layout.link && layout.controls.every(size => size >= 44), JSON.stringify(layout));
+  const screenPoint = await page(`const canvas=el('#room'), r=canvas.getBoundingClientRect();
+    const room=window.__projectionRoom, marker=el('#markers [data-object=computer_screen]').getBoundingClientRect();
+    const point={x:0,y:0};
+    // Find visible screen pixels reached by the canvas, rather than by a marker over it.
+    const cx=Math.round(marker.left+marker.width/2), cy=Math.round(marker.top+marker.height/2);
+    for(let dy=-32;dy<=32;dy+=2) for(let dx=-32;dx<=32;dx+=2) {
+      const x=cx+dx,y=cy+dy;
+      if(document.elementFromPoint(x,y)!==canvas) continue;
+      point.x=2*(x-r.left)/r.width-1;
+      point.y=1-2*(y-r.top)/r.height;
+      if(room.pick(point)==='NAV_computer_screen') return [x,y];
+    }
+    throw Error('No tappable canvas pixels on the monitor');`);
+  const tabsBefore = (await send('browsingContext.getTree')).contexts.map(tab => tab.context);
+  await page(`const open=window.open.bind(window);window.__portfolioLaunches=[];
+    window.open=(url,target,features)=>{
+      window.__portfolioLaunches.push({url,target,features,active:navigator.userActivation.isActive});
+      return open('about:blank#portfolio-tap',target,features);
+    };`);
+  await tap(...screenPoint);
+  // Phones travel to the terminal first, then open the portfolio in a new tab instead of the CRT.
+  const arrived = await page(`await wait(()=>window.__portfolioLaunches.length,'Portfolio launch after camera move');
+    return {camera:window.__projectionRoom.motion.destination, moving:window.__projectionRoom.motion.moving,
+      focus:el('#app').dataset.focus, iframe:!!el('#display iframe[src]')};`);
+  assert.deepEqual(arrived, {camera:'CAM_terminal',moving:false,focus:'computer_screen',iframe:false});
+  const tab = (await send('browsingContext.getTree')).contexts.find(item => !tabsBefore.includes(item.context));
+  assert.ok(tab, 'A trusted monitor tap must create a real browser tab after the camera move');
+  await send('browsingContext.close', { context: tab.context });
+  await call('browsingContext.activate');
+  const launched = {url:'https://naiflohani.com/Portfolio/',target:'_blank',features:'noopener,noreferrer',active:true};
+  assert.deepEqual(await page(`return window.__portfolioLaunches;`), [launched]);
+  await page(`const launches=window.__portfolioLaunches;window.open=(url,target)=>launches.push({url,target});
+    click('#home'); await wait(()=>!window.__projectionRoom.motion.moving&&el('#caption').textContent.startsWith('Choose'),'Back to room');`);
+  const center = (selector) => page(`const p=el(${JSON.stringify(selector)}).getBoundingClientRect();return [Math.round(p.x+p.width/2),Math.round(p.y+p.height/2)];`);
+  await tap(...await center('#room-menu'));
+  await page(`await wait(()=>el('#directory').open,'Touch menu'); await Promise.all(el('#directory').getAnimations().map(a=>a.finished));`);
+  await tap(...await center('#list [data-object=computer_screen]'));
+  const mobile = await page(`await wait(()=>window.__portfolioLaunches.length>1,'Menu launch after camera move');
+    return {launch:window.__portfolioLaunches.slice(1),menu:el('#directory').open,
+    camera:window.__projectionRoom.motion.destination, iframe:!!el('#display iframe[src]'), focus:el('#app').dataset.focus};`);
+  assert.deepEqual(mobile, {launch:[{url:launched.url,target:'_blank'}],menu:false,camera:'CAM_terminal',iframe:false,focus:'computer_screen'});
+  // Compact labels sit on their objects (no dot or leader line) and stay inside the frame.
+  const labels = await page(`click('#home'); await wait(()=>!window.__projectionRoom.motion.moving&&el('#caption').textContent.startsWith('Choose'),'Back to room');
+    await paint(); const stage=el('#room').getBoundingClientRect();
+    return [...document.querySelectorAll('#markers .marker:not([hidden])')].map(m=>{
+      const b=m.getBoundingClientRect(), t=m.querySelector('.marker-tip').getBoundingClientRect();
+      return {id:m.dataset.object, dot:getComputedStyle(m,'::before').display, line:getComputedStyle(m.querySelector('.marker-tip'),'::after').display,
+        onAnchor:t.top<=b.top+b.height/2&&t.bottom>=b.top+b.height/2, inside:t.left>=stage.left-1&&t.right<=stage.right+1};
+    });`);
+  assert.ok(labels.length && labels.every(l => l.dot==='none'&&l.line==='none'&&l.onAnchor&&l.inside), JSON.stringify(labels));
+  console.log('Portrait controls fit; monitor tap and menu entry moved to the terminal, then opened a new tab without the CRT; labels sit on objects.');
 
   // Fresh desktop Auto; test upgrades/retained pair without changing the visible blend.
   await viewport(1920,1080,1);
