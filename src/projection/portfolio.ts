@@ -53,6 +53,9 @@ interface SceneObject {
   marker: HTMLButtonElement;
   tip: HTMLElement;
   itemLabel: HTMLElement;
+  /** Portrait-phone control panel key below the scene. */
+  key: HTMLButtonElement;
+  keyLabel: HTMLElement;
   anchor?: Vector3;
   verticalExtent?: readonly [Vector3, Vector3];
   occluded: boolean;
@@ -68,6 +71,7 @@ export class ProjectionPortfolio {
   private readonly stage = document.createElement('div');
   private readonly directPortfolio = matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse)');
   private readonly portfolioLink = document.createElement('a');
+  private readonly console = document.createElement('nav');
   private readonly fallback = document.createElement('img');
   private readonly retry = document.createElement('button');
   private fallbackTriedAlternate = false;
@@ -120,6 +124,15 @@ export class ProjectionPortfolio {
     this.caption.parentElement!.before(this.viewport);
     this.viewport.append(this.stage);
     this.stage.append(this.fallback, this.canvas, el('markers'), el('display'));
+    // Portrait phones put the scene at the top and every object action on a panel below it.
+    // Other layouts hide the panel in CSS and keep the in-scene markers and room menu.
+    this.console.className = 'portfolio-console';
+    this.console.setAttribute('aria-label', 'Bunker control panel');
+    const consoleTitle = document.createElement('p');
+    consoleTitle.className = 'portfolio-console-title';
+    consoleTitle.textContent = 'Stations';
+    this.console.append(consoleTitle);
+    this.caption.parentElement!.after(this.console);
     this.portfolioLink.className = 'portfolio-direct-link';
     this.portfolioLink.href = portfolioWebsite;
     this.portfolioLink.target = '_blank';
@@ -259,7 +272,21 @@ export class ProjectionPortfolio {
         this.activate(id);
       }, opts);
       el('list').append(item);
-      this.objects.set(id, { marker, tip, itemLabel, occluded: false });
+      const key = document.createElement('button');
+      key.type = 'button';
+      key.dataset.object = id;
+      const index = document.createElement('span');
+      index.className = 'key-index';
+      index.setAttribute('aria-hidden', 'true');
+      index.textContent = String(ids.indexOf(id) + 1).padStart(2, '0');
+      const keyTitle = document.createElement('strong');
+      keyTitle.textContent = objects[id][0];
+      const keyLabel = document.createElement('span');
+      keyLabel.className = 'key-action';
+      key.append(index, keyTitle, keyLabel);
+      key.addEventListener('click', () => this.activate(id), opts);
+      this.console.append(key);
+      this.objects.set(id, { marker, tip, itemLabel, key, keyLabel, occluded: false });
     }
     this.syncLabels();
   }
@@ -272,14 +299,16 @@ export class ProjectionPortfolio {
   }
 
   private syncLabels() {
-    for (const [id, { tip, marker, itemLabel }] of this.objects) {
+    for (const [id, { tip, marker, itemLabel, key, keyLabel }] of this.objects) {
       const label = this.label(id);
-      tip.textContent = itemLabel.textContent = label;
+      tip.textContent = itemLabel.textContent = keyLabel.textContent = label;
+      key.setAttribute('aria-label', `${objects[id][0]} · ${label.replace('↗', '(opens a new tab)')}`);
       marker.setAttribute('aria-label', `${objects[id][0]} · ${label.replace('↗', '(opens a new tab)')}`);
       if (id === 'radio' || id === 'desk_lamp') {
         const pressed = String(id === 'radio' ? this.soundOn : this.day);
         marker.setAttribute('aria-pressed', pressed);
         itemLabel.parentElement?.setAttribute('aria-pressed', pressed);
+        key.setAttribute('aria-pressed', pressed);
       }
     }
     this.syncHighlight();
@@ -291,7 +320,12 @@ export class ProjectionPortfolio {
     // The selected marker keeps its tooltip, but even hovering it won't reapply the wash.
     const primary = arriving ?? (this.hovered !== settled ? this.hovered : null);
     this.hoverVisuals?.set(primary ? `NAV_${primary}` : null, primary ? this.label(primary) : '');
-    for (const [id, state] of this.objects) state.marker.classList.toggle('active', id === this.hovered || id === this.focus);
+    for (const [id, state] of this.objects) {
+      state.marker.classList.toggle('active', id === this.hovered || id === this.focus);
+      state.key.classList.toggle('active', id === this.focus);
+      if (id === this.focus) state.key.setAttribute('aria-current', 'true');
+      else state.key.removeAttribute('aria-current');
+    }
     this.shimmer?.setExcluded(primary ? `NAV_${primary}` : null);
     this.shimmer?.setFocus(settled ? `NAV_${settled}` : null);
     this.shimmer?.setPaused(this.pending || this.returning || this.fallbackMode ||
@@ -470,7 +504,7 @@ export class ProjectionPortfolio {
     }
     this.clearFocusUI();
     this.leaveScene();
-    this.restoreFocus ??= document.activeElement?.closest<HTMLButtonElement>('.marker') ?? el('room-menu');
+    this.restoreFocus ??= document.activeElement?.closest<HTMLButtonElement>('.marker, .portfolio-console button') ?? el('room-menu');
     this.focus = id;
     this.updatePortfolioLink();
     this.returning = false;
@@ -791,6 +825,7 @@ export class ProjectionPortfolio {
     this.quality.parentElement?.remove();
     this.retry.remove();
     this.portfolioLink.remove();
+    this.console.remove();
     if ((import.meta.env.DEV || import.meta.env.VITE_PROJECTION_DIAGNOSTICS === '1') &&
         (window as Window & { __projectionRoom?: ProjectionRoom }).__projectionRoom === this.room) {
       Reflect.deleteProperty(window, '__projectionRoom');

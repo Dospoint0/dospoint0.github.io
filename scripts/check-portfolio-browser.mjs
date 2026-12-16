@@ -327,11 +327,22 @@ try {
   }
   const layout = await page(`const rect = selector => el(selector).getBoundingClientRect();
     const scene=rect('#room'), header=rect('#scene-shell > header'), footer=rect('#scene-shell > footer');
+    const panel=rect('.portfolio-console'), keys=[...document.querySelectorAll('.portfolio-console button')];
     const link=el('.portfolio-direct-link');
-    return { separated:header.bottom<=scene.top&&scene.bottom<=footer.top&&footer.bottom<=rect('#credits-pull').top,
+    // Portrait phones: scene on top, then nameplate, readout and the control panel keys.
+    return { separated:scene.top<=1&&scene.bottom<=header.top&&header.bottom<=footer.top&&footer.bottom<=panel.top&&
+        panel.bottom<=rect('#credits-pull').top,
+      keys:keys.length===7&&keys.every(k=>k.getBoundingClientRect().height>=44),
       link:!link.hidden&&link.target==='_blank'&&link.href==='https://naiflohani.com/Portfolio/',
       controls:[rect('#room-menu').width,rect('#legend').height,rect('.portfolio-direct-link').height] };`);
-  assert.ok(layout.separated && layout.link && layout.controls.every(size => size >= 44), JSON.stringify(layout));
+  assert.ok(layout.separated && layout.keys && layout.link && layout.controls.every(size => size >= 44), JSON.stringify(layout));
+  // A panel key takes the same path as the scene: camera first, then the action.
+  await tap(...await page(`const p=el('.portfolio-console [data-object=mail]').getBoundingClientRect();return [Math.round(p.x+p.width/2),Math.round(p.y+p.height/2)];`));
+  const keyed = await page(`await wait(()=>el('#letter').open,'Letter from panel key');
+    const r={camera:window.__projectionRoom.motion.destination,lit:el('.portfolio-console [data-object=mail]').classList.contains('active')};
+    el('#letter').close(); click('#home'); await wait(()=>!window.__projectionRoom.motion.moving&&el('#caption').textContent.startsWith('Choose'),'Back to room');
+    return r;`);
+  assert.deepEqual(keyed, {camera:'CAM_mail',lit:true});
   const screenPoint = await page(`const canvas=el('#room'), r=canvas.getBoundingClientRect();
     const room=window.__projectionRoom, marker=el('#markers [data-object=computer_screen]').getBoundingClientRect();
     const point={x:0,y:0};
@@ -382,7 +393,7 @@ try {
         onAnchor:t.top<=b.top+b.height/2&&t.bottom>=b.top+b.height/2, inside:t.left>=stage.left-1&&t.right<=stage.right+1};
     });`);
   assert.ok(labels.length && labels.every(l => l.dot==='none'&&l.line==='none'&&l.onAnchor&&l.inside), JSON.stringify(labels));
-  console.log('Portrait controls fit; monitor tap and menu entry moved to the terminal, then opened a new tab without the CRT; labels sit on objects.');
+  console.log('Portrait controls fit; monitor tap and menu entry moved to the terminal, then opened a new tab without the CRT; labels sit on objects; panel keys move the camera first.');
 
   // Fresh desktop Auto; test upgrades/retained pair without changing the visible blend.
   await viewport(1920,1080,1);
