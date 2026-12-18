@@ -593,7 +593,7 @@ export class ProjectionPortfolio {
       this.syncHighlight();
       return;
     }
-    if (id === 'mail') this.useFocusedObject(id);
+    if (id === 'mail') this.caption.textContent = 'Mail · Select again to write a letter';
     else if (id === 'calendar') {
       this.caption.textContent = spatial ? 'Calendar · Select again to open scheduler' : 'Calendar';
       this.offer(scheduler, 'Open scheduler');

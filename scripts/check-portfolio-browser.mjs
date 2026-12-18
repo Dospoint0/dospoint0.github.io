@@ -254,6 +254,8 @@ try {
     if(launches.length!==1||launches[0][0]!==el('#scene-destination').href||!launches[0][0].includes('naiflohani.com/scheduler'))
       throw Error('Second click on calendar did not open the scheduler');
     await back();
+    focus('mail'); await wait(()=>el('#caption').textContent.startsWith('Mail ·'),'Mail camera');
+    if (el('#letter').open) throw Error('First activation opened the letter');
     focus('mail'); await wait(()=>el('#letter').open,'Mail dialog');
     if (![...el('#letter-form').elements].some(x=>x.name==='email') || el('#letter-form').checkValidity()) throw Error('mail validation');
     click('#letter [data-close]'); await back(); window.open=originalOpen;`);
@@ -338,7 +340,10 @@ try {
   assert.ok(layout.separated && layout.keys && layout.link && layout.controls.every(size => size >= 44), JSON.stringify(layout));
   // A panel key takes the same path as the scene: camera first, then the action.
   await tap(...await page(`const p=el('.portfolio-console [data-object=mail]').getBoundingClientRect();return [Math.round(p.x+p.width/2),Math.round(p.y+p.height/2)];`));
-  const keyed = await page(`await wait(()=>el('#letter').open,'Letter from panel key');
+  const keyed = await page(`await wait(()=>el('#caption').textContent.startsWith('Mail ·'),'Mail camera');
+    if (el('#letter').open) throw Error('First activation opened the letter');
+    click('.portfolio-console [data-object=mail]');
+    await wait(()=>el('#letter').open,'Letter from panel key');
     const r={camera:window.__projectionRoom.motion.destination,lit:el('.portfolio-console [data-object=mail]').classList.contains('active')};
     el('#letter').close(); click('#home'); await wait(()=>!window.__projectionRoom.motion.moving&&el('#caption').textContent.startsWith('Choose'),'Back to room');
     return r;`);
