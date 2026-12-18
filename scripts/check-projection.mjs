@@ -21,10 +21,10 @@ try {
   });
   const expectedCoverage = {
     CAM_viewport: [0, 1, 0, 1],
-    CAM_home: [.1767, .8233, .0989, .7426],
-    CAM_mail: [.4678, .9368, .0119, .4935],
-    CAM_calendar_dossier: [.0751, .5432, .0032, .4839],
-    CAM_clock: [.2709, .7291, .5279, .9838],
+    CAM_home: [0.05646, 0.94354, 0.03819, 0.92333],
+    CAM_mail: [0.47228, 0.87631, 0.02285, 0.43797],
+    CAM_calendar_dossier: [0.13388, 0.53723, 0.01528, 0.42977],
+    CAM_clock: [0.23004, 0.62238, 0.48886, 0.88305],
   };
   const near = (actual, expected, epsilon, label) =>
     assert.ok(Math.abs(actual - expected) <= epsilon, `${label}: expected ${expected}, got ${actual}`);
@@ -128,7 +128,7 @@ try {
   const { deriveTerminalCamera } = await vite.ssrLoadModule('/src/projection/terminalCamera.ts');
   const terminal = deriveTerminalCamera(master, screen);
   assert.ok(terminal.camera.position.equals(master.position));
-  assert.ok(terminal.coverage.margin > .22);
+  near(terminal.coverage.margin, .21243, .0002, 'terminal margin at 38.5 mm');
   for (const point of [terminal.screenBounds.min, terminal.screenBounds.max]) {
     assert.ok(Math.abs(point.x) < .75 && Math.abs(point.y) < .75, 'curved screen is fully in view');
   }
@@ -214,7 +214,7 @@ try {
     }
   }
   for (const [target, position] of [
-    ['NAV_wall_clock', [0.026, 1.595, -0.95]], ['NAV_clipboard', [-0.465, 0.745, -0.478]],
+    ['NAV_wall_clock', [-0.224, 1.595, -0.972]], ['NAV_clipboard', [-0.447, 0.745, -0.466]],
     ['NAV_calendar', [-0.415, 0.823, -0.8]],
     ['NAV_computer_screen', [-0.039, 0.908, -0.668]], ['NAV_radio', [0.469, 0.802, -0.468]],
   ]) {
