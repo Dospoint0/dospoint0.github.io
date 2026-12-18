@@ -323,21 +323,22 @@ try {
       const size=fit(); const v=[innerWidth,innerHeight];const menu=el('#room-menu').getBoundingClientRect();
       return {size, v, dpr:devicePixelRatio, menu:menu.width>0&&menu.right<=innerWidth+1};`);
     assert.ok(Math.abs(result.size[0]/result.size[1]-16/9)<.004, JSON.stringify(result));
-    assert.ok(result.size[0]<=result.v[0]+1&&result.size[1]<=result.v[1]+1&&result.menu);
+    if (width <= 760) {
+      assert.ok(result.size[0] > width && !result.menu, 'Phone frame should crop horizontally');
+    } else {
+      assert.ok(result.size[0]<=result.v[0]+1&&result.size[1]<=result.v[1]+1&&result.menu);
+    }
     assert.equal(result.dpr,dpr);
     console.log(`${width}×${height} @${dpr} DPR`, result.size);
   }
   const layout = await page(`const rect = selector => el(selector).getBoundingClientRect();
     const scene=rect('#room'), header=rect('#scene-shell > header'), footer=rect('#scene-shell > footer');
     const panel=rect('.portfolio-console'), keys=[...document.querySelectorAll('.portfolio-console button')];
-    const link=el('.portfolio-direct-link');
-    // Portrait phones: scene on top, then nameplate, readout and the control panel keys.
-    return { separated:scene.top<=1&&scene.bottom<=header.top&&header.bottom<=footer.top&&footer.bottom<=panel.top&&
-        panel.bottom<=rect('#credits-pull').top,
-      keys:keys.length===7&&keys.every(k=>k.getBoundingClientRect().height>=44),
-      link:!link.hidden&&link.target==='_blank'&&link.href==='https://naiflohani.com/Portfolio/',
-      controls:[rect('#room-menu').width,rect('#legend').height,rect('.portfolio-direct-link').height] };`);
-  assert.ok(layout.separated && layout.keys && layout.link && layout.controls.every(size => size >= 44), JSON.stringify(layout));
+    return { separated:scene.top<=1 && scene.bottom<=panel.top+1 && panel.bottom<=rect('#credits-pull').top+1,
+      keys:keys.length===8 && keys.every(k=>k.getBoundingClientRect().height>=44),
+      clean:!header.width && !footer.width && !rect('#markers').width,
+      guide:el('.relay-screen').children.length===16 };`);
+  assert.ok(Object.values(layout).every(Boolean), JSON.stringify(layout));
   // A panel key takes the same path as the scene: camera first, then the action.
   await tap(...await page(`const p=el('.portfolio-console [data-object=mail]').getBoundingClientRect();return [Math.round(p.x+p.width/2),Math.round(p.y+p.height/2)];`));
   const keyed = await page(`await wait(()=>el('#caption').textContent.startsWith('Mail ·'),'Mail camera');
@@ -349,10 +350,10 @@ try {
     return r;`);
   assert.deepEqual(keyed, {camera:'CAM_mail',lit:true});
   const screenPoint = await page(`const canvas=el('#room'), r=canvas.getBoundingClientRect();
-    const room=window.__projectionRoom, marker=el('#markers [data-object=computer_screen]').getBoundingClientRect();
+    const room=window.__projectionRoom;
     const point={x:0,y:0};
     // Find visible screen pixels reached by the canvas, rather than by a marker over it.
-    const cx=Math.round(marker.left+marker.width/2), cy=Math.round(marker.top+marker.height/2);
+    const cx=Math.round(innerWidth/2), cy=Math.round(r.top+r.height*.80);
     for(let dy=-32;dy<=32;dy+=2) for(let dx=-32;dx<=32;dx+=2) {
       const x=cx+dx,y=cy+dy;
       if(document.elementFromPoint(x,y)!==canvas) continue;
@@ -382,23 +383,14 @@ try {
   await page(`const launches=window.__portfolioLaunches;window.open=(url,target)=>launches.push({url,target});
     click('#home'); await wait(()=>!window.__projectionRoom.motion.moving&&el('#caption').textContent.startsWith('Choose'),'Back to room');`);
   const center = (selector) => page(`const p=el(${JSON.stringify(selector)}).getBoundingClientRect();return [Math.round(p.x+p.width/2),Math.round(p.y+p.height/2)];`);
-  await tap(...await center('#room-menu'));
-  await page(`await wait(()=>el('#directory').open,'Touch menu'); await Promise.all(el('#directory').getAnimations().map(a=>a.finished));`);
-  await tap(...await center('#list [data-object=computer_screen]'));
+  await tap(...await center('.portfolio-console [data-object=computer_screen]'));
   const mobile = await page(`await wait(()=>window.__portfolioLaunches.length>1,'Menu launch after camera move');
     return {launch:window.__portfolioLaunches.slice(1),menu:el('#directory').open,
     camera:window.__projectionRoom.motion.destination, iframe:!!el('#display iframe[src]'), focus:el('#app').dataset.focus};`);
   assert.deepEqual(mobile, {launch:[{url:launched.url,target:'_blank'}],menu:false,camera:'CAM_terminal',iframe:false,focus:'computer_screen'});
-  // Compact labels sit on their objects (no dot or leader line) and stay inside the frame.
-  const labels = await page(`click('#home'); await wait(()=>!window.__projectionRoom.motion.moving&&el('#caption').textContent.startsWith('Choose'),'Back to room');
-    await paint(); const stage=el('#room').getBoundingClientRect();
-    return [...document.querySelectorAll('#markers .marker:not([hidden])')].map(m=>{
-      const b=m.getBoundingClientRect(), t=m.querySelector('.marker-tip').getBoundingClientRect();
-      return {id:m.dataset.object, dot:getComputedStyle(m,'::before').display, line:getComputedStyle(m.querySelector('.marker-tip'),'::after').display,
-        onAnchor:t.top<=b.top+b.height/2&&t.bottom>=b.top+b.height/2, inside:t.left>=stage.left-1&&t.right<=stage.right+1};
-    });`);
-  assert.ok(labels.length && labels.every(l => l.dot==='none'&&l.line==='none'&&l.onAnchor&&l.inside), JSON.stringify(labels));
-  console.log('Portrait controls fit; monitor tap and menu entry moved to the terminal, then opened a new tab without the CRT; labels sit on objects; panel keys move the camera first.');
+  await tap(...await center('.portfolio-console [data-object=back]'));
+  await page(`await wait(()=>!window.__projectionRoom.motion.moving && !el('#app').dataset.focus,'Return via Back');`);
+  console.log('Phone framing, CRT guide, Mail, Computer and Back passed.');
 
   // Fresh desktop Auto; test upgrades/retained pair without changing the visible blend.
   await viewport(1920,1080,1);
