@@ -1,3 +1,4 @@
+import site from '../config/site.json';
 import {
   Box3, CanvasTexture, Group, Matrix4, Mesh, ShaderMaterial, Vector3, Vector4,
   type Object3D, type PerspectiveCamera,
@@ -32,7 +33,7 @@ function drawStamp(ctx: CanvasRenderingContext2D) {
   ctx.textAlign = 'center';
   ctx.lineJoin = 'round';
   ctx.lineWidth = 4;
-  const word = 'CLASSIFIED';
+  const word = site.dossier.classification.toUpperCase();
   const metrics = ctx.measureText(word);
   const baseline = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
   ctx.save();
@@ -82,7 +83,7 @@ function drawDossier(ctx: CanvasRenderingContext2D, paragraphs: string[]) {
   ctx.fillStyle = '#f00'; // Red records ordinary black ink coverage, without affecting green.
   ctx.textAlign = 'left';
   ctx.font = `bold 42px ${typewriter}`;
-  ctx.fillText('PERSONNEL DOSSIER', 54, 145);
+  ctx.fillText(site.dossier.title.toUpperCase(), 54, 145);
   ctx.fillRect(54, 165, 916, 3);
 
   let lines: string[] = [];
@@ -107,7 +108,7 @@ function drawDossier(ctx: CanvasRenderingContext2D, paragraphs: string[]) {
   }
   lines.forEach((line, index) => ctx.fillText(line, 54, 200 + index * leading, 916));
   ctx.font = `30px ${typewriter}`;
-  ctx.fillText('01 / 02', 54, 1350);
+  ctx.fillText(site.dossier.page, 54, 1350);
   ctx.restore();
 }
 

@@ -1,3 +1,4 @@
+import site from '../config/site.json';
 import {
   DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, ShaderMaterial, Vector2,
   type Object3D, type PerspectiveCamera,
@@ -29,7 +30,7 @@ function radioMask() {
   const { x: width, y: height } = lcdSize;
   const data = new Uint8Array(width * height * 4);
   // Pack both masks into one small texture: R for sound on, G for muted.
-  for (const [channel, label] of ['SOUND ON', 'MUTED'].entries()) {
+  for (const [channel, label] of [site.room.radioOn, site.room.radioOff].entries()) {
     const chars = [...label] as Glyph[];
     const labelWidth = chars.reduce((sum, char) => sum + glyphWidth(char) + 1, -1);
     let startX = Math.floor((width - labelWidth) / 2);

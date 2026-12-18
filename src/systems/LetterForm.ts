@@ -1,3 +1,4 @@
+import site from '../config/site.json';
 function mailEndpoint(): string | null {
   const configured = (
     import.meta.env.VITE_MAIL_ENDPOINT ?? 'https://forms.formward.eu/f/a23fb20e-d08f-429d-836c-08fe61929003'
@@ -30,13 +31,17 @@ export class LetterForm {
     const opts = { signal: this.listeners.signal };
     form.className = 'letter-form';
     form.innerHTML = `
-      <label>Name<input name="name" autocomplete="name" maxlength="80" required></label>
-      <label>Reply email<input name="email" type="email" autocomplete="email" maxlength="140" required></label>
-      <label>Message<textarea name="message" minlength="10" maxlength="2000" rows="3" required></textarea></label>
-      <label class="letter-trap" aria-hidden="true">Leave empty<input name="_gotcha" tabindex="-1" autocomplete="off"></label>
+      <label><span data-field="name"></span><input name="name" autocomplete="name" maxlength="80" required></label>
+      <label><span data-field="email"></span><input name="email" type="email" autocomplete="email" maxlength="140" required></label>
+      <label><span data-field="message"></span><textarea name="message" minlength="10" maxlength="2000" rows="3" required></textarea></label>
+      <label class="letter-trap" aria-hidden="true"><span data-field="trap"></span><input name="_gotcha" tabindex="-1" autocomplete="off"></label>
       <p class="letter-status" role="status" aria-live="polite"></p>
-      <div class="letter-actions"><button type="submit">Send inquiry</button></div>`;
+      <div class="letter-actions"><button type="submit"></button></div>`;
     const send = form.querySelector<HTMLButtonElement>('button')!;
+    for (const field of ['name', 'email', 'message', 'trap'] as const) {
+      form.querySelector(`[data-field="${field}"]`)!.textContent = site.mail[field];
+    }
+    send.textContent = site.mail.send;
     const status = form.querySelector<HTMLElement>('[role="status"]')!;
     const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement;
     const payload = () => ({
@@ -51,8 +56,8 @@ export class LetterForm {
         input.setCustomValidity(
           input.value.trim().length < (key === 'message' ? 10 : 1)
             ? key === 'message'
-              ? 'Write at least 10 characters.'
-              : 'Enter your name.'
+              ? site.mail.messageRequired
+              : site.mail.nameRequired
             : '',
         );
       }, opts);
@@ -60,11 +65,11 @@ export class LetterForm {
     if (!this.endpoint) {
       form.prepend(status);
       send.disabled = true;
-      status.textContent = 'Direct delivery is currently offline.';
+      status.textContent = site.mail.offline;
     }
     if (/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(this.email)) {
       const draft = document.createElement('a');
-      draft.textContent = 'Open email draft';
+      draft.textContent = site.mail.draft;
       draft.href = 'mailto:' + this.email;
       draft.addEventListener('click', (event) => {
         if (!form.reportValidity()) {
@@ -73,11 +78,11 @@ export class LetterForm {
         }
         const values = payload();
         const query = new URLSearchParams({
-          subject: 'Portfolio inquiry from ' + values.name,
-          body: values.message + '\n\nReply to ' + values.email,
+          subject: site.mail.subject + values.name,
+          body: values.message + '\n\n' + site.mail.reply + ' ' + values.email,
         });
         draft.href = 'mailto:' + this.email + '?' + query.toString().replaceAll('+', '%20');
-        status.textContent = 'Send the draft from your email app.';
+        status.textContent = site.mail.sendDraft;
       }, opts);
       form.querySelector('.letter-actions')!.append(draft);
     }
@@ -86,14 +91,14 @@ export class LetterForm {
       if (this.sending || !this.endpoint || !form.reportValidity()) return;
       const values = payload();
       if (values._gotcha || !values.name || values.message.length < 10) {
-        status.textContent = 'Check the name and message fields.';
+        status.textContent = site.mail.invalid;
         return;
       }
       this.sending = send.disabled = true;
       const request = new AbortController();
       this.request = request;
       const timeout = window.setTimeout(() => request.abort(), 15000);
-      status.textContent = 'Sending inquiry…';
+      status.textContent = site.mail.sending;
       try {
         const response = await fetch(this.endpoint, {
           method: 'POST',
@@ -104,16 +109,16 @@ export class LetterForm {
           body: JSON.stringify(values),
         });
         if (response.status === 429) {
-          status.textContent = 'Too many requests. Please try again later.';
+          status.textContent = site.mail.limit;
           return;
         }
         if (!response.ok || (await response.json()).ok !== true) throw new Error('Unconfirmed');
         if (this.listeners.signal.aborted) return;
-        status.textContent = 'The mail service accepted your inquiry.';
+        status.textContent = site.mail.success;
         // Retain any edits made while the request was in flight.
         if (JSON.stringify(values) === JSON.stringify(payload())) form.reset();
       } catch {
-        status.textContent = 'Delivery could not be confirmed. Your draft is here.';
+        status.textContent = site.mail.failed;
       } finally {
         clearTimeout(timeout);
         this.sending = send.disabled = false;

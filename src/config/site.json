@@ -1,0 +1,305 @@
+{
+  "controls": {
+    "computer_screen": {
+      "label": "Computer",
+      "description": "Explore my projects",
+      "x": -87,
+      "y": 1
+    },
+    "back": {
+      "label": "Back",
+      "description": "Return to room",
+      "x": 87,
+      "y": 1
+    },
+    "desk_lamp": {
+      "label": "Light",
+      "description": "Switch day / night",
+      "x": -90,
+      "y": -73
+    },
+    "wall_clock": {
+      "label": "Clock",
+      "description": "Make a live prayer wallpaper",
+      "x": 0,
+      "y": -73
+    },
+    "clipboard": {
+      "label": "Dossier",
+      "description": "Résumé and bio",
+      "x": 90,
+      "y": -73
+    },
+    "radio": {
+      "label": "Sound",
+      "description": "Toggle audio",
+      "x": -90,
+      "y": -147
+    },
+    "calendar": {
+      "label": "Scheduler",
+      "description": "Find a group time",
+      "x": 0,
+      "y": -147
+    },
+    "mail": {
+      "label": "Mail",
+      "description": "Send me a message",
+      "x": 90,
+      "y": -147
+    }
+  },
+  "objects": {
+    "wall_clock": {
+      "name": "Wall clock",
+      "action": "Prayer wallpaper"
+    },
+    "desk_lamp": {
+      "name": "Desk lamp",
+      "action": "Change the light"
+    },
+    "clipboard": {
+      "name": "Clipboard",
+      "action": "Read the dossier"
+    },
+    "computer_screen": {
+      "name": "Computer",
+      "action": "My portfolio"
+    },
+    "radio": {
+      "name": "Radio",
+      "action": "Switch sound"
+    },
+    "mail": {
+      "name": "Envelopes",
+      "action": "Contact me"
+    },
+    "calendar": {
+      "name": "Scheduler",
+      "action": "Open scheduler"
+    }
+  },
+  "page": {
+    "title": "The Bunker — Naif Lohani",
+    "description": "Explore Naif Lohani’s interactive bunker portfolio.",
+    "heading": "The Bunker",
+    "byline": "Naif Lohani / Portfolio",
+    "canvas": "The bunker worktable. Select an object or use the room menu.",
+    "legend": "Scene Legend",
+    "objects": "Objects in the bunker",
+    "opening": "Opening the bunker…",
+    "back": "Back to room",
+    "read": "Open dossier"
+  },
+  "menu": {
+    "title": "Room menu",
+    "close": "Close room menu",
+    "select": "Select an object",
+    "settings": "Settings and links",
+    "volume": "Volume",
+    "baked": "Baked floor and wall",
+    "realtime": "Real-time lighting.",
+    "github": "GitHub",
+    "linkedin": "LinkedIn",
+    "scheduler": "Scheduler",
+    "explore": "Explore",
+    "conjunction": "or the",
+    "fallback": "scheduler"
+  },
+  "credits": {
+    "label": "Film credits",
+    "open": "Open credits",
+    "title": "Credits",
+    "scroll": "Scrolling asset credits",
+    "pause": "Pause roll",
+    "close": "Close",
+    "closeTitle": "Close credits",
+    "play": "Play roll",
+    "entries": [
+      "## 3D models",
+      "- Relay 63 housing and switches, adapted from Control Button Panel (CC0): [tevy](https://tevy.dev/models/button-panel)",
+      "- Terminal glass adapted from the portfolio monitor: [Bunker scene](https://naiflohani.com/)",
+      "- Relay 63 bezel, speaker grille, button animation, finishes and Cycles lighting: Original site work",
+      "- Classic Laptop: [Arrangemonk](https://polyhaven.com/a/classic_laptop)",
+      "- Binder Notebook: [DaDrood](https://polyhaven.com/a/binder_notebook)",
+      "- Mantel Clock 01: [Rico Cilliers and Yann Kervran](https://polyhaven.com/a/mantel_clock_01)",
+      "- Vintage Radio Transceiver and accessories: [Mateusz Sadek](https://polyhaven.com/a/vintage_radio_transceiver)",
+      "- Desk Lamp Arm 01: [Kuutti Siitonen and Yann Kervran](https://polyhaven.com/a/desk_lamp_arm_01)",
+      "- Wooden Table 01: [Ethan Place](https://polyhaven.com/a/WoodenTable_01)",
+      "- Fancy Picture Frame 01: [Rico Cilliers and Rob Tuytel](https://polyhaven.com/a/fancy_picture_frame_01)",
+      "## Textures",
+      "- Medieval Red Brick: [Rob Tuytel](https://polyhaven.com/a/medieval_red_brick)",
+      "## Art",
+      "- 35 mm film strip, resized for the credits: [Nevit Dilmen](https://commons.wikimedia.org/wiki/File:Film_strip.svg)",
+      "- Film artwork and adapted SVG license: [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)",
+      "- Framed photograph: [Photographer credit pending](public/images/painting.jpg)",
+      "## Sounds",
+      "- Relay 63 switch press: Original synthesized audio",
+      "- Mains hum (Transformer buzz): [logant547](https://freesound.org/people/logant547/sounds/677736/)",
+      "- Lamp buzz (Room with Buzz Incandescent light bulb): [ST303](https://freesound.org/people/ST303/sounds/201788/)",
+      "- Radio static: [clesquir](https://freesound.org/people/clesquir/sounds/110739/)",
+      "- Clock tick and tock (Mechanical alarm clock is ticking, SLAVA): [ST303](https://freesound.org/people/ST303/sounds/171043/)",
+      "- Radio switching on: [DrNI](https://freesound.org/people/DrNI/sounds/27512/)",
+      "- Radio switching off: [DrNI](https://freesound.org/people/DrNI/sounds/27511/)",
+      "- CRT power on and off: [Sanderboah](https://freesound.org/people/Sanderboah/sounds/838726/)",
+      "- Lamp switch: [simong1006](https://freesound.org/people/simong1006/sounds/548156/)",
+      "- Paper shuffle (Paper_Jiggle): [SholeColtis](https://freesound.org/people/SholeColtis/sounds/683428/)",
+      "- Fountain pen on paper: [hanasmusic](https://freesound.org/people/hanasmusic/sounds/841413/)",
+      "- Flip (Split Flap Display): [ngruber](https://freesound.org/people/ngruber/sounds/261244/)",
+      "## Fonts",
+      "- Punk Kid: [Chris Hansen](https://www.1001fonts.com/punk-kid-font.html)",
+      "- Rubik Wet Paint: [The Rubik Filtered Project Authors](https://github.com/google/fonts/tree/main/ofl/rubikwetpaint)"
+    ]
+  },
+  "dossier": {
+    "classification": "Classified",
+    "title": "Personnel dossier",
+    "close": "Close dossier",
+    "sections": "Dossier sections",
+    "resume": "Résumé",
+    "about": "About me",
+    "zoom": "Zoom in",
+    "text": "Text version",
+    "pdf": "Open PDF",
+    "download": "Download PDF",
+    "alt": "Naif Lohani’s one-page résumé, shown exactly as the PDF. Choose “Text version” for a readable transcript.",
+    "fit": "Fit page",
+    "empty": "This section has no document yet.",
+    "portfolio": "Open my portfolio",
+    "page": "01 / 02",
+    "email": "Email"
+  },
+  "mail": {
+    "heading": "Correspondence",
+    "close": "Close letter",
+    "name": "Name",
+    "email": "Reply email",
+    "message": "Message",
+    "trap": "Leave empty",
+    "send": "Send inquiry",
+    "messageRequired": "Write at least 10 characters.",
+    "nameRequired": "Enter your name.",
+    "offline": "Direct delivery is currently offline.",
+    "draft": "Open email draft",
+    "subject": "Portfolio inquiry from ",
+    "sendDraft": "Send the draft from your email app.",
+    "invalid": "Check the name and message fields.",
+    "sending": "Sending inquiry…",
+    "limit": "Too many requests. Please try again later.",
+    "success": "The mail service accepted your inquiry.",
+    "failed": "Delivery could not be confirmed. Your draft is here.",
+    "reply": "Reply to"
+  },
+  "room": {
+    "hint": "Choose an object on the worktable.",
+    "alt": "The bunker worktable",
+    "panel": "Relay 63 control panel",
+    "portfolioLink": "Open portfolio ↗",
+    "portfolioTab": "Open portfolio in a new tab",
+    "retry": "Retry graphics",
+    "loading": "Worktable visible · loading interactions…",
+    "interrupted": "Graphics interrupted. You can still use the room menu.",
+    "unavailable": "The interactive room is unavailable. You can still use the room menu.",
+    "night": "Night Mode",
+    "day": "Light Mode",
+    "mute": "Sound off",
+    "unmute": "Sound on",
+    "portfolio": "Portfolio ↗",
+    "newTab": "(opens a new tab)",
+    "again": "Press again to open",
+    "legacy": "Open legacy lighting comparison",
+    "openingPortfolio": "Portfolio · opening in a new tab (tap the screen again if it did not open)",
+    "offerPortfolio": "Open my portfolio in a new tab",
+    "mail": "Mail · Select again to write a letter",
+    "scheduler": "Scheduler · Select again to find a time for your group",
+    "prayer": "Open prayer wallpaper studio",
+    "lightingPending": "Room lighting is unavailable until the scene loads.",
+    "loadingLight": "Loading the alternate lighting state…",
+    "lightingFailed": "Alternate lighting unavailable. The current lighting remains active.",
+    "returning": "Returning to the worktable…",
+    "fallback": "Use the room menu to explore the portfolio.",
+    "dayStatus": "Room lighting · Day",
+    "nightStatus": "Room lighting · Night",
+    "soundEnabled": "Radio · Sound on",
+    "soundDisabled": "Radio · Sound off",
+    "failed": "The room could not open.",
+    "restricted": "Access restricted.",
+    "radioOn": "SOUND ON",
+    "radioOff": "MUTED"
+  },
+  "quality": {
+    "heading": "Background quality",
+    "options": [
+      "Auto",
+      "Low · 2K",
+      "High · 4K",
+      "Ultra · 6K"
+    ],
+    "failed": "Unavailable · keeping {tier}",
+    "loading": "Loading {tier}…",
+    "active": "Active: {tier}"
+  },
+  "documents": {
+    "resume": [
+      "<!-- Transcribed from Main Resume.pdf (one page, US Letter). Keep this file in sync when the PDF changes. -->",
+      "# Naif Lohani",
+      "",
+      "Riyadh, Saudi Arabia ⬩ [naiflohani@gmail.com](mailto:naiflohani@gmail.com)",
+      "[naiflohani.com](https://naiflohani.com/) ⬩ [github.com/Dospoint0](https://github.com/Dospoint0) ⬩ [linkedin.com/in/naif-lohani-201076259](https://www.linkedin.com/in/naif-lohani-201076259/)",
+      "",
+      "## Education",
+      "",
+      "**ARIZONA STATE UNIVERSITY** — Tempe, AZ",
+      "Bachelor of Science in Computer Science — **May 2026**",
+      "",
+      "**YOUNGSTOWN STATE UNIVERSITY** — Youngstown, OH",
+      "Computer Science (transferred to ASU); GPA: 4.0/4.0 — **2022 – 2023**",
+      "",
+      "- President's Award, four consecutive semesters (Spring 2022 – Fall 2023); English Excellence Award (Fall 2023)",
+      "- Digital Storytelling Research Project (Dept. of Psychology): produced and edited videos for a study on digital vs. in-person storytelling for coping with adversity",
+      "",
+      "## Work Experience",
+      "",
+      "**SOLARSPELL INITIATIVE, ARIZONA STATE UNIVERSITY** — Remote / Tempe, AZ",
+      "**Software Engineer & Systems Administrator (Intern)** — **August 2025 – Present**",
+      "",
+      "- Own production integration for a 3–5 person team on offline digital libraries that run on solar-powered devices and reach an estimated 640,000 learners: merge all feature branches into main, resolve conflicts, and decide what ships",
+      "- Build Rust and SQLite backend services, including full-text search and a dynamic search filter for edge devices",
+      "- Designed a logging system resilient to schema changes; maintain CI/CD pipelines and the HTML/CSS/JS frontend",
+      "- Administer Raspberry Pi units over SSH tunnels, configured as Wi-Fi access points serving the library locally",
+      "",
+      "**ACADEMIC SUPPORT NETWORK, ARIZONA STATE UNIVERSITY** — Tempe, AZ",
+      "**Writing Tutor** — **January 2025 – May 2026**",
+      "",
+      "- Tutored more than 200 students on PhD theses, graduate admissions essays, research papers and creative writing",
+      "- Earned near-unanimously positive student reviews, with many students returning for further sessions",
+      "",
+      "## Project Experience",
+      "",
+      "- **Archivist, Local Multimodal RAG Assistant (in development):** Privacy-first assistant that answers questions over notes, PDFs, audio and images entirely on-device, using hybrid keyword, semantic and graph retrieval. Quantized models are benchmarked to fit a 4 GB VRAM budget; every quote is verified against its cited source; ~1,500 automated tests. *(Python, Rust/PyO3, llama.cpp, whisper.cpp, txtai, CUDA)*",
+      "- **Real-Time Group Scheduler:** Live availability board for up to 12 people, with votes shown in each viewer's time zone, a consensus heat map, live text and voice chat, member accounts and opt-in email summaries. The SpacetimeDB backend enforces seat limits, rate limits and self-deleting sessions. A Cloudflare Worker issues short-lived LiveKit voice credentials, meters each call's time budget with Durable Objects, and sends meeting reports via Resend. Covered by unit tests, live-database checks and Playwright browser tests. *(React 19, TypeScript, SpacetimeDB, Cloudflare Workers, LiveKit, Playwright)*",
+      "- **Spinal Board, Animated Wallpaper Creator:** Desktop and browser app for composing animated characters, images and video into interactive wallpapers; exports offline packages for Wallpaper Engine, Lively and Octos, with a Windows installer. *(Electron, JavaScript, Node.js)*",
+      "- **Self-Hosted Game & Collaboration Server:** Run an Ubuntu cloud server hosting Foundry Virtual Tabletop and its modules, with Tailscale for private access, LiveKit for video calls, Syncthing sync and two-copy backups; published the escapeR module. *(Ubuntu, Tailscale, Syncthing, LiveKit, Node.js)*",
+      "",
+      "## Leadership & Activities",
+      "",
+      "- Founded and lead three clubs (tabletop games, comics, books; 20 members): plan events, recruit and delegate tasks",
+      "",
+      "## Skills",
+      "",
+      "**Programming Languages:** Rust, Python, TypeScript, JavaScript, SQL, C++, Java, Shell, HTML/CSS, QML",
+      "**AI & Data:** llama.cpp, whisper.cpp, txtai, RAG, embeddings, CUDA, pydantic, Pandas, NumPy, Matplotlib",
+      "**Web & Databases:** React, Vite, Tailwind, Electron, Qt, SQLite, MariaDB, SpacetimeDB, REST APIs, Flask, PyO3",
+      "**Systems & DevOps:** Linux administration, CI/CD, Git integration and release, SSH, Tailscale, Raspberry Pi fleets",
+      "**Languages:** English (Fluent) · Urdu (Native) · Hindi (Native) · Arabic (Basic)"
+    ],
+    "about": [
+      "<!-- Add the intelligence report here using Markdown headings, paragraphs and lists. -->",
+      "Hey there! I'm Naif Lohani, a full-stack software developer with experience in systems administration, database management systems, and, if the website didn't already make it obvious, a penchant for telling stories through everything I create. ",
+      "As we enter an era where AI is increasingly capable of outputting functional code, the role of software developers has shifted from writing code by hand, to direction, architecture, and design. AI can write functional code, sure, much in the same way it can write a sentence without making any grammatical errors; but something that became painfully obvious to me during my stint as a writing tutor, (I promise this is relevant) was that no matter how sensible each individual sentence seems, the writing lacks anything even resembling a clear direction. It says a lot, and not very much at once, resulting in a jumbled mess lacking cohesion. ",
+      "Much in the same way, AI generated code is great at writing code so aimless and generic, so overly convoluted code that only it can understand it, thereby exacerbating the problem. In essence, and I'm sure that as someone that loves writing and telling stories I'm biased, the software AI creates lacks a voice, and narrative cohesion. The bar for software that people are willing to put up with has gone from usable, to something worth remembering. A carefully curated design language, smooth and intuitive user flow, and an experience that both, gets out of the way of the user, and takes them on a journey. ",
+      "While it's easy enough to feel helpless as AI has, in a professional capacity, largely replaced both writing and coding. I have confidence that I can create better experiences for people than someone who would instead have simply asked an LLM to write this section that perhaps very few people will ever read. ",
+      ""
+    ]
+  }
+}

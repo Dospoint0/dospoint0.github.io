@@ -1,3 +1,4 @@
+import site from '../config/site.json';
 import { Box3, Vector2, Vector3 } from 'three';
 import { assetUrl, defaultPrayerTimesUrl } from '../core/urls';
 import { AudioManager } from '../systems/AudioManager';
@@ -15,28 +16,20 @@ import { makeProjectionShimmer } from './shimmer';
 import { ProjectionRoom } from './room';
 import { makeProjectionTerminal, readInteractiveResumeUrl, terminalResumeStatus } from './terminal';
 import { deriveTerminalCamera, terminalCameraName } from './terminalCamera';
-import relay from '../config/relay.json';
+const relay = site.controls;
 import './portfolio.css';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const scheduler = 'https://naiflohani.com/scheduler/';
 const prayer = readInteractiveResumeUrl(import.meta.env.VITE_PRAYER_TIMES_URL) ?? defaultPrayerTimesUrl;
-const roomHint = 'Choose an object on the worktable.';
+const roomHint = site.room.hint;
 const qualityKey = 'bunker:projection-quality';
 const qualities = ['auto', 'low', 'high', 'ultra'] as const;
 function readQuality(): ProjectionQualityMode {
   try { return qualities.find((value) => value === localStorage.getItem(qualityKey)) ?? 'auto'; }
   catch { return 'auto'; }
 }
-const objects = {
-  wall_clock: ['Wall clock', 'Prayer times'],
-  desk_lamp: ['Desk lamp', 'Change the light'],
-  clipboard: ['Clipboard', 'Read the dossier'],
-  computer_screen: ['Computer', 'My portfolio'],
-  radio: ['Radio', 'Switch sound'],
-  mail: ['Envelopes', 'Contact me'],
-  calendar: ['Calendar', 'Open scheduler'],
-} as const;
+const objects = site.objects;
 type ObjectId = keyof typeof objects;
 type FocusId = Exclude<ObjectId, 'desk_lamp' | 'radio'>;
 const focusViews: Record<FocusId, string> = {
@@ -119,7 +112,7 @@ export class ProjectionPortfolio {
     this.app.dataset.renderer = 'projection';
     this.viewport.className = 'portfolio-room-viewport';
     this.stage.className = 'portfolio-projection-stage';
-    this.fallback.alt = 'The bunker worktable';
+    this.fallback.alt = site.room.alt;
     this.fallback.hidden = true;
     this.caption.parentElement!.before(this.viewport);
     const frame = document.createElement('div');
@@ -128,7 +121,7 @@ export class ProjectionPortfolio {
     frame.append(this.stage);
     this.stage.append(this.fallback, this.canvas, el('markers'), el('display'));
     this.console.className = 'portfolio-console';
-    this.console.setAttribute('aria-label', 'Relay 63 control panel');
+    this.console.setAttribute('aria-label', site.room.panel);
     for (const mode of ['night', 'day']) {
       const light = mode === 'day' ? 'desk' : 'crt';
       for (const state of ['up', 'down']) {
@@ -143,13 +136,13 @@ export class ProjectionPortfolio {
     this.portfolioLink.href = portfolioWebsite;
     this.portfolioLink.target = '_blank';
     this.portfolioLink.rel = 'noopener noreferrer';
-    this.portfolioLink.textContent = 'Open portfolio ↗';
-    this.portfolioLink.setAttribute('aria-label', 'Open portfolio in a new tab');
+    this.portfolioLink.textContent = site.room.portfolioLink;
+    this.portfolioLink.setAttribute('aria-label', site.room.portfolioTab);
     this.portfolioLink.hidden = true;
     this.caption.after(this.portfolioLink);
     this.retry.type = 'button';
     this.retry.hidden = true;
-    this.retry.textContent = 'Retry graphics';
+    this.retry.textContent = site.room.retry;
     this.caption.after(this.retry);
     this.dossier = loadDossierContent(this.controller.signal);
     this.audio.onUnlock(() => this.syncAmbience());
@@ -160,12 +153,12 @@ export class ProjectionPortfolio {
       initialQuality: this.qualityMode,
       onBackground: () => {
         this.app.dataset.background = 'ready';
-        if (!this.focus) this.caption.textContent = 'Worktable visible · loading interactions…';
+        if (!this.focus) this.caption.textContent = site.room.loading;
       },
       onQualityChange: (room, failure) => {
         const label = room.tier?.toUpperCase() ?? '—';
-        this.qualityStatus.value = failure ? `Unavailable · keeping ${label}`
-          : room.qualityPending ? `Loading ${room.qualityPending.toUpperCase()}…` : `Active: ${label}`;
+        this.qualityStatus.value = failure ? site.quality.failed.replace('{tier}', label)
+          : room.qualityPending ? site.quality.loading.replace('{tier}', room.qualityPending.toUpperCase()) : site.quality.active.replace('{tier}', label);
       },
       configure: (room) => this.configureScene(room),
       onResize: (width, height) => {
@@ -178,7 +171,7 @@ export class ProjectionPortfolio {
       onContextChange: (lost) => {
         this.lost = lost;
         if (lost) {
-          this.showFallback('Graphics interrupted. You can still use the room menu.');
+          this.showFallback(site.room.interrupted);
           this.clearFocusUI();
         } else {
           this.hideFallback();
@@ -204,7 +197,7 @@ export class ProjectionPortfolio {
     } catch (error) {
       if (this.controller.signal.aborted) return;
       this.room.dispose();
-      this.showFallback('The interactive room is unavailable. You can still use the room menu.');
+      this.showFallback(site.room.unavailable);
       console.warn('[projection] Room unavailable:', error);
     }
   }
@@ -313,17 +306,17 @@ export class ProjectionPortfolio {
   }
 
   private label(id: ObjectId) {
-    if (id === 'desk_lamp') return this.day ? 'Night Mode' : 'Light Mode';
-    if (id === 'radio') return this.soundOn ? 'Sound off' : 'Sound on';
-    if (id === 'computer_screen' && this.directPortfolio.matches) return 'Portfolio ↗';
-    return objects[id][1];
+    if (id === 'desk_lamp') return this.day ? site.room.night : site.room.day;
+    if (id === 'radio') return this.soundOn ? site.room.mute : site.room.unmute;
+    if (id === 'computer_screen' && this.directPortfolio.matches) return site.room.portfolio;
+    return objects[id].action;
   }
 
   private syncLabels() {
     for (const [id, { tip, marker, key }] of this.objects) {
       const label = this.label(id);
-      tip.textContent = this.directPortfolio.matches && id === 'calendar' ? 'Schedule' : label;
-      marker.setAttribute('aria-label', `${objects[id][0]} · ${label.replace('↗', '(opens a new tab)')}`);
+      tip.textContent = label;
+      marker.setAttribute('aria-label', `${objects[id].name} · ${label.replace('↗', site.room.newTab)}`);
       if (id === 'radio' || id === 'desk_lamp') {
         const pressed = String(id === 'radio' ? this.soundOn : this.day);
         marker.setAttribute('aria-pressed', pressed);
@@ -344,7 +337,7 @@ export class ProjectionPortfolio {
       state.key.classList.toggle('active', id === this.focus);
       state.guideAction.classList.toggle('selected', id === this.focus);
       state.guideAction.textContent = id === this.focus && !this.pending && id !== 'computer_screen'
-        ? 'Press again to open' : relay[id].description;
+        ? site.room.again : relay[id].description;
       if (id === this.focus) state.key.setAttribute('aria-current', 'true');
       else state.key.removeAttribute('aria-current');
     }
@@ -376,7 +369,7 @@ export class ProjectionPortfolio {
     comparison.hidden = !import.meta.env.DEV;
     if (!comparison.hidden) {
       comparison.href = assetUrl('?lighting=realtime');
-      comparison.textContent = 'Open legacy lighting comparison';
+      comparison.textContent = site.room.legacy;
     }
     bindCredits(this.controller.signal, () => this.leaveScene());
     const legend = el('legend');
@@ -431,12 +424,12 @@ export class ProjectionPortfolio {
     const volume = el<HTMLInputElement>('volume');
     const qualityRow = document.createElement('label');
     qualityRow.className = 'portfolio-quality';
-    qualityRow.append('Background quality ', this.quality, this.qualityStatus);
+    qualityRow.append(site.quality.heading + ' ', this.quality, this.qualityStatus);
     this.quality.id = 'background-quality';
     this.qualityStatus.id = 'background-quality-status';
     this.qualityStatus.setAttribute('aria-live', 'polite');
     this.quality.setAttribute('aria-describedby', this.qualityStatus.id);
-    for (const [index, label] of ['Auto', 'Low · 2K', 'High · 4K', 'Ultra · 6K'].entries()) {
+    for (const [index, label] of site.quality.options.entries()) {
       this.quality.add(new Option(label, qualities[index]));
     }
     this.quality.value = this.qualityMode;
@@ -521,7 +514,7 @@ export class ProjectionPortfolio {
     if (this.hovered === id) return;
     this.hovered = id;
     this.syncHighlight();
-    if (!this.focus && !this.returning && !this.fallbackMode) this.caption.textContent = id ? `${objects[id][0]} · ${this.label(id)}` : roomHint;
+    if (!this.focus && !this.returning && !this.fallbackMode) this.caption.textContent = id ? `${objects[id].name} · ${this.label(id)}` : roomHint;
     this.canvas.style.cursor = id ? 'pointer' : '';
     const cue = id && hoverCues[id];
     if (cue) this.audio.playCued(cue, 0.8);
@@ -548,7 +541,7 @@ export class ProjectionPortfolio {
     this.pending = this.ready && !this.fallbackMode;
     this.syncHighlight();
     this.app.dataset.focus = id;
-    this.caption.textContent = objects[id][0];
+    this.caption.textContent = objects[id].name;
     el<HTMLButtonElement>('home').hidden = false;
     el('home').focus({ preventScroll: true });
     if (!this.pending) {
@@ -570,20 +563,20 @@ export class ProjectionPortfolio {
       // the terminal, then the portfolio opens in a new tab. The camera move is short enough
       // to stay within the tap's user activation in current browsers; if a popup blocker
       // still intervenes, tapping the screen again or the offered link opens it directly.
-      this.caption.textContent = 'Portfolio · opening in a new tab (tap the screen again if it did not open)';
-      this.offer(portfolioWebsite, 'Open my portfolio in a new tab');
+      this.caption.textContent = site.room.openingPortfolio;
+      this.offer(portfolioWebsite, site.room.offerPortfolio);
       this.openPortfolio();
       this.syncHighlight();
       return;
     }
-    if (id === 'mail') this.caption.textContent = 'Mail · Select again to write a letter';
+    if (id === 'mail') this.caption.textContent = site.room.mail;
     else if (id === 'calendar') {
-      this.caption.textContent = spatial ? 'Calendar · Select again to open scheduler' : 'Calendar';
-      this.offer(scheduler, 'Open scheduler');
+      this.caption.textContent = spatial ? site.room.scheduler : site.objects.calendar.name;
+      this.offer(scheduler, site.objects.calendar.action);
     } else if (id === 'clipboard') el('read-note').hidden = false;
     else if (id === 'wall_clock') {
-      this.caption.textContent = this.directPortfolio.matches ? relay.wall_clock.description : 'Prayer times';
-      this.offer(prayer, 'Open prayer times');
+      this.caption.textContent = this.directPortfolio.matches ? relay.wall_clock.description : site.objects.wall_clock.action;
+      this.offer(prayer, site.room.prayer);
     } else {
       this.caption.textContent = terminalResumeStatus;
       if (spatial) {
@@ -592,7 +585,7 @@ export class ProjectionPortfolio {
         this.crtOn = true;
         void this.audio.play('crt_on');
       }
-      this.offer(portfolioWebsite, 'Open my portfolio in a new tab');
+      this.offer(portfolioWebsite, site.room.offerPortfolio);
       this.updateScreen();
     }
     this.syncHighlight();
@@ -612,14 +605,14 @@ export class ProjectionPortfolio {
       el<HTMLDialogElement>('note').showModal();
       this.syncHighlight();
     } else if (id === 'mail') {
-      this.caption.textContent = 'Contact me';
+      this.caption.textContent = site.objects.mail.action;
       if (!el<HTMLDialogElement>('letter').open) void this.audio.play('pen_scratch');
       el<HTMLDialogElement>('letter').showModal();
       this.syncHighlight();
     } else if (id === 'calendar') {
-      this.caption.textContent = 'Scheduler';
+      this.caption.textContent = site.objects.calendar.name;
       void this.audio.play('flip_heavy');
-      this.offer(scheduler, 'Open scheduler');
+      this.offer(scheduler, site.objects.calendar.action);
       window.open(scheduler, '_blank', 'noopener,noreferrer');
     } else if (id === 'wall_clock') {
       window.open(prayer, '_blank', 'noopener,noreferrer');
@@ -641,15 +634,15 @@ export class ProjectionPortfolio {
   private async toggleDay() {
     const intent = ++this.lightingIntent;
     if (!this.ready || this.fallbackMode) {
-      this.caption.textContent = 'Room lighting is unavailable until the scene loads.';
+      this.caption.textContent = site.room.lightingPending;
       return;
     }
     if (!this.room.lightingReady) {
-      this.caption.textContent = 'Loading the alternate lighting state…';
+      this.caption.textContent = site.room.loadingLight;
       const available = await this.room.ensureLighting();
       if (intent !== this.lightingIntent || this.controller.signal.aborted || this.fallbackMode) return;
       if (!available) {
-        this.caption.textContent = 'Alternate lighting unavailable. The current lighting remains active.';
+        this.caption.textContent = site.room.lightingFailed;
         return;
       }
     }
@@ -659,7 +652,7 @@ export class ProjectionPortfolio {
     void this.audio.play('lamp_switch');
     this.switchHalogen();
     this.syncLabels();
-    if (!this.focus) this.caption.textContent = `Room lighting · ${this.day ? 'Day' : 'Night'}`;
+    if (!this.focus) this.caption.textContent = this.day ? site.room.dayStatus : site.room.nightStatus;
     this.room.invalidate();
   }
 
@@ -685,7 +678,7 @@ export class ProjectionPortfolio {
     }
     this.radio?.update(this.soundOn);
     this.syncLabels();
-    if (!this.focus) this.caption.textContent = `Radio · ${this.soundOn ? 'Sound on' : 'Sound off'}`;
+    if (!this.focus) this.caption.textContent = this.soundOn ? site.room.soundEnabled : site.room.soundDisabled;
     this.room.invalidate();
   }
 
@@ -723,7 +716,7 @@ export class ProjectionPortfolio {
     this.syncHighlight();
     el('home').hidden = true;
     el('markers').hidden = this.fallbackMode;
-    this.caption.textContent = this.returning ? 'Returning to the worktable…' : 'Use the room menu to explore the portfolio.';
+    this.caption.textContent = this.returning ? site.room.returning : site.room.fallback;
     if (this.returning) this.room.navigate('CAM_home');
     else this.restorePreviousFocus();
     this.syncAmbience();

@@ -1,13 +1,13 @@
-import credits from '../../CREDITS.md?raw';
+import site from '../config/site.json';
 import { assetUrl } from '../core/urls';
 
 function renderCredits(reel: HTMLElement) {
   const sections = document.createDocumentFragment();
   const title = document.createElement('h2');
-  title.textContent = 'Credits';
+  title.textContent = site.credits.title;
   sections.append(title);
   let section: HTMLElement | undefined;
-  for (const line of credits.split(/\r?\n/)) {
+  for (const line of site.credits.entries) {
     if (line.startsWith('## ')) {
       section = document.createElement('section');
       const heading = document.createElement('h3');
@@ -55,7 +55,7 @@ export function bindCredits(signal: AbortSignal, onOpen: () => void) {
   function setPlaying(value: boolean) {
     playing = value;
     cancelAnimationFrame(frame);
-    playback.textContent = value ? 'Pause roll' : 'Play roll';
+    playback.textContent = value ? site.credits.pause : site.credits.play;
     if (!value) return;
     if (reel.scrollTop >= reel.scrollHeight - reel.clientHeight - 1) reel.scrollTop = 0;
     let position = reel.scrollTop;
@@ -80,8 +80,8 @@ export function bindCredits(signal: AbortSignal, onOpen: () => void) {
     if (open) onOpen();
     handle.focus({ preventScroll: true });
     handle.setAttribute('aria-expanded', String(open));
-    handle.textContent = open ? 'Close' : 'Credits';
-    handle.title = open ? 'Close credits' : 'Open credits';
+    handle.textContent = open ? site.credits.close : site.credits.title;
+    handle.title = open ? site.credits.closeTitle : site.credits.open;
     room.inert = open;
     screen.inert = !open;
     if (open) reel.scrollTop = 0;

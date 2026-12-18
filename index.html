@@ -4,99 +4,99 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#12100c" />
-    <meta name="description" content="Explore Naif Lohani’s interactive bunker portfolio." />
+    <meta name="description" content="{{page.description}}" />
     <link rel="icon" href="data:," />
-    <title>The Bunker — Naif Lohani</title>
+    <title>{{page.title}}</title>
   </head>
   <body>
     <main id="app">
       <div id="scene-shell">
         <canvas
           id="room"
-          aria-label="The bunker worktable. Select an object or use the room menu."
+          aria-label="{{page.canvas}}"
         ></canvas>
         <header>
-          <h1>The Bunker<span>Naif Lohani / Portfolio</span></h1>
+          <h1>{{page.heading}}<span>{{page.byline}}</span></h1>
           <div class="room-controls">
-            <button id="legend" aria-pressed="true" aria-controls="markers">Scene Legend</button>
-            <button id="room-menu" aria-label="Room menu" title="Room menu" aria-haspopup="dialog"
+            <button id="legend" aria-pressed="true" aria-controls="markers">{{page.legend}}</button>
+            <button id="room-menu" aria-label="{{menu.title}}" title="{{menu.title}}" aria-haspopup="dialog"
               aria-controls="directory" aria-expanded="false"><span aria-hidden="true"></span></button>
           </div>
         </header>
-        <nav id="markers" aria-label="Objects in the bunker"></nav>
+        <nav id="markers" aria-label="{{page.objects}}"></nav>
         <div id="display" class="bunker-screen" hidden></div>
         <footer>
-          <span id="caption" role="status">Opening the bunker…</span
+          <span id="caption" role="status">{{page.opening}}</span
           >
-          <button id="read-note" hidden>Open dossier</button
+          <button id="read-note" hidden>{{page.read}}</button
           ><a id="scene-destination" target="_blank" rel="noopener noreferrer" hidden></a
-          ><button id="home" hidden>Back to room</button>
+          ><button id="home" hidden>{{page.back}}</button>
         </footer>
       </div>
-      <section id="projector" aria-label="Film credits">
+      <section id="projector" aria-label="{{credits.label}}">
         <button id="credits-pull" type="button" aria-expanded="false" aria-controls="credits-screen"
-          title="Open credits">Credits</button>
+          title="{{credits.open}}">{{credits.title}}</button>
         <div id="credits-screen" inert>
-          <div id="credits-reel" tabindex="0" aria-label="Scrolling asset credits" role="region"></div>
-          <div class="projector-case"><button id="credits-play" type="button">Pause roll</button></div>
+          <div id="credits-reel" tabindex="0" aria-label="{{credits.scroll}}" role="region"></div>
+          <div class="projector-case"><button id="credits-play" type="button">{{credits.pause}}</button></div>
         </div>
       </section>
       <dialog id="directory" aria-labelledby="menu-title">
         <div class="heading">
-          <h2 id="menu-title">Room menu</h2>
-          <button data-close aria-label="Close room menu">Close</button>
+          <h2 id="menu-title">{{menu.title}}</h2>
+          <button data-close aria-label="{{menu.close}}">{{credits.close}}</button>
         </div>
-        <nav id="list" aria-label="Select an object"></nav>
+        <nav id="list" aria-label="{{menu.select}}"></nav>
         <details class="room-settings">
-          <summary>Settings and links</summary>
-          <label class="volume">Volume <input id="volume" type="range" min="0" max="1" step=".01" /></label>
+          <summary>{{menu.settings}}</summary>
+          <label class="volume">{{menu.volume}} <input id="volume" type="range" min="0" max="1" step=".01" /></label>
           <div id="diffuse-lighting-preview" class="lighting-preview" hidden>
-            <button id="baked-lighting" type="button" aria-pressed="false">Baked floor and wall</button>
-            <span id="baked-lighting-status" role="status">Real-time lighting.</span>
+            <button id="baked-lighting" type="button" aria-pressed="false">{{menu.baked}}</button>
+            <span id="baked-lighting-status" role="status">{{menu.realtime}}</span>
           </div>
           <div class="links">
             <a id="lighting-mode"></a>
-            <a href="https://github.com/Dospoint0">GitHub</a
-            ><a href="https://www.linkedin.com/in/naif-lohani-201076259">LinkedIn</a
-            ><a href="https://naiflohani.com/scheduler/">Scheduler</a>
+            <a href="https://github.com/Dospoint0">{{menu.github}}</a
+            ><a href="https://www.linkedin.com/in/naif-lohani-201076259">{{menu.linkedin}}</a
+            ><a href="https://naiflohani.com/scheduler/">{{menu.scheduler}}</a>
           </div>
         </details>
       </dialog>
       <dialog id="note" class="dossier" aria-labelledby="dossier-title">
         <header class="paper-heading">
-          <div><span class="classification">Classified</span><h2 id="dossier-title">Personnel dossier</h2></div>
-          <button data-close autofocus>Close dossier</button>
+          <div><span class="classification">{{dossier.classification}}</span><h2 id="dossier-title">{{dossier.title}}</h2></div>
+          <button data-close autofocus>{{dossier.close}}</button>
         </header>
         <div class="dossier-folder">
-          <div class="dossier-tabs" role="tablist" aria-label="Dossier sections">
-            <button id="previous-page" type="button" role="tab" aria-selected="true" aria-controls="dossier-resume">Résumé</button>
-            <button id="next-page" type="button" role="tab" aria-selected="false" aria-controls="dossier-report" tabindex="-1">About me</button>
+          <div class="dossier-tabs" role="tablist" aria-label="{{dossier.sections}}">
+            <button id="previous-page" type="button" role="tab" aria-selected="true" aria-controls="dossier-resume">{{dossier.resume}}</button>
+            <button id="next-page" type="button" role="tab" aria-selected="false" aria-controls="dossier-report" tabindex="-1">{{dossier.about}}</button>
           </div>
           <div id="resume-actions" class="dossier-actions">
-            <button id="resume-zoom" type="button" aria-pressed="false" aria-controls="resume-sheet">Zoom in</button>
-            <button id="resume-text" type="button" aria-pressed="false" aria-controls="dossier-resume">Text version</button>
-            <a href="resume/Naif-Lohani-Resume.pdf" target="_blank" rel="noopener">Open PDF</a>
-            <a class="dossier-download" href="resume/Naif-Lohani-Resume.pdf" download="Naif-Lohani-Resume.pdf">Download PDF</a>
+            <button id="resume-zoom" type="button" aria-pressed="false" aria-controls="resume-sheet">{{dossier.zoom}}</button>
+            <button id="resume-text" type="button" aria-pressed="false" aria-controls="dossier-resume">{{dossier.text}}</button>
+            <a href="resume/Naif-Lohani-Resume.pdf" target="_blank" rel="noopener">{{dossier.pdf}}</a>
+            <a class="dossier-download" href="resume/Naif-Lohani-Resume.pdf" download="Naif-Lohani-Resume.pdf">{{dossier.download}}</a>
           </div>
           <section id="dossier-resume" role="tabpanel" aria-labelledby="previous-page" tabindex="0">
-            <h3 class="visually-hidden">Résumé</h3>
+            <h3 class="visually-hidden">{{dossier.resume}}</h3>
             <figure id="resume-sheet" class="dossier-sheet">
               <img id="resume-page" width="816" height="1056" decoding="async"
-                alt="Naif Lohani’s one-page résumé, shown exactly as the PDF. Choose “Text version” for a readable transcript.">
+                alt="{{dossier.alt}}">
             </figure>
             <article id="resume-transcript" hidden></article>
           </section>
-          <section id="dossier-report" role="tabpanel" aria-labelledby="next-page" tabindex="0" hidden><h3>About me</h3><article id="report-transcript"></article></section>
+          <section id="dossier-report" role="tabpanel" aria-labelledby="next-page" tabindex="0" hidden><h3>{{dossier.about}}</h3><article id="report-transcript"></article></section>
         </div>
       </dialog>
       <dialog id="letter" class="letter" aria-labelledby="letter-title">
-        <header class="paper-heading"><h2 id="letter-title">Correspondence</h2><button data-close>Close letter</button></header>
+        <header class="paper-heading"><h2 id="letter-title">{{mail.heading}}</h2><button data-close>{{mail.close}}</button></header>
         <form id="letter-form"></form>
       </dialog>
       <noscript
-        >Explore <a href="https://github.com/Dospoint0">GitHub</a>,
-        <a href="https://www.linkedin.com/in/naif-lohani-201076259">LinkedIn</a> or the
-        <a href="https://naiflohani.com/scheduler/">scheduler</a>.</noscript
+        >{{menu.explore}} <a href="https://github.com/Dospoint0">{{menu.github}}</a>,
+        <a href="https://www.linkedin.com/in/naif-lohani-201076259">{{menu.linkedin}}</a> or the
+        <a href="https://naiflohani.com/scheduler/">{{menu.fallback}}</a>.</noscript
       >
     </main>
     <script type="module" src="/src/main.ts"></script>

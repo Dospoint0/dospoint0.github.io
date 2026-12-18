@@ -1,3 +1,4 @@
+import site from '../config/site.json';
 import { assetUrl } from '../core/urls';
 import { inline } from './markdownInline';
 
@@ -8,7 +9,7 @@ function showPortfolioFallback(article: HTMLElement, text: string) {
   link.href = portfolioWebsite;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
-  link.textContent = 'Open my portfolio';
+  link.textContent = site.dossier.portfolio;
   article.replaceChildren(`${text} `, link);
 }
 
@@ -73,9 +74,9 @@ interface ResumeLinks {
 }
 
 function linkLabel(href: string) {
-  if (href.startsWith('mailto:')) return `Email ${href.slice(7)}`;
+  if (href.startsWith('mailto:')) return `${site.dossier.email} ${href.slice(7)}`;
   const url = new URL(href);
-  return `${url.hostname.replace(/^www\./, '')}${url.pathname.replace(/\/$/, '')} (opens in a new tab)`;
+  return `${url.hostname.replace(/^www\./, '')}${url.pathname.replace(/\/$/, '')} ${site.room.newTab}`;
 }
 
 function showResumeText(show: boolean) {
@@ -98,7 +99,7 @@ function mountResumeSheet(signal: AbortSignal) {
   zoom.addEventListener('click', () => {
     const enlarged = sheet.classList.toggle('enlarged');
     zoom.setAttribute('aria-pressed', String(enlarged));
-    zoom.textContent = enlarged ? 'Fit page' : 'Zoom in';
+    zoom.textContent = enlarged ? site.dossier.fit : site.dossier.zoom;
   }, { signal });
   toggle.addEventListener('click', () => showResumeText(toggle.getAttribute('aria-pressed') !== 'true'), { signal });
   page.addEventListener('error', () => showResumeText(true), { signal, once: true });
@@ -130,22 +131,13 @@ function mountResumeSheet(signal: AbortSignal) {
 export function loadDossierContent(signal: AbortSignal) {
   mountResumeSheet(signal);
   const pages = [
-    { file: 'Resume- Software Engineering.md', id: 'resume-transcript' },
-    { file: 'Intelligence Report.md', id: 'report-transcript' },
+    { source: site.documents.resume, id: 'resume-transcript' },
+    { source: site.documents.about, id: 'report-transcript' },
   ];
-  return Promise.all(pages.map(async ({ file, id }) => {
+  return Promise.resolve(pages.map(({ source, id }) => {
     const article = document.getElementById(id)!;
-    try {
-      const response = await fetch(assetUrl('markdowns/' + encodeURIComponent(file)), { signal });
-      if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw new Error('Dossier page unavailable');
-      const source = await response.text();
-      if (signal.aborted) return [];
-      const lines = renderMarkdown(article, source);
-      if (!lines.length) showPortfolioFallback(article, 'This section has no document yet.');
-      return lines;
-    } catch {
-      if (!signal.aborted) showPortfolioFallback(article, 'Document unavailable.');
-      return [];
-    }
+    const lines = renderMarkdown(article, source.join('\n'));
+    if (!lines.length) showPortfolioFallback(article, site.dossier.empty);
+    return lines;
   }));
 }

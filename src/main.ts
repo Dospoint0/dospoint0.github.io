@@ -1,3 +1,4 @@
+import site from './config/site.json';
 import './styles/attic.css';
 
 let dispose: (() => void) | undefined;
@@ -29,7 +30,7 @@ async function boot() {
 void boot().catch((error: unknown) => {
   if (stopped) return;
   console.error('[bunker]', error);
-  document.querySelector('#caption')!.textContent = 'The room could not open.';
+  document.querySelector('#caption')!.textContent = site.room.failed;
 });
 if (import.meta.hot) import.meta.hot.dispose(() => {
   stopped = true;

@@ -1,10 +1,11 @@
+import site from '../config/site.json';
 import { Box2, CanvasTexture, Group, Matrix4, Mesh, ShaderMaterial, Vector2, Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import { terminalAppearance } from './dynamicAppearance';
 import { sampleProjectedLighting, type ProjectionImageUniforms } from './projectedImages';
 
 export const terminalScreenName = 'NAV_computer_screen';
-export const terminalRestrictedStatus = 'Access restricted.';
-export const terminalResumeStatus = 'My portfolio';
+export const terminalRestrictedStatus = site.room.restricted;
+export const terminalResumeStatus = site.objects.computer_screen.action;
 
 /** Same policy as the live bunker: only honor explicitly configured HTTPS destinations. */
 export function readInteractiveResumeUrl(value: string | undefined) {

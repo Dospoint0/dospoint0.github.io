@@ -242,7 +242,7 @@ html.day .portfolio-console {
 .phone-panel-slot { display: none; }
 @media (max-width: 760px), (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
   #app[data-renderer='projection'] #scene-shell {
-    --room-height: clamp(65vw, 39%, 81vw);
+    --room-height: min(75.5vw, 100% - 300px);
     display: flex;
     flex-direction: column;
     overflow: auto;
@@ -264,8 +264,6 @@ html.day .portfolio-console {
   .portfolio-projection-stage {
     width: 100%;
     max-height: 100%;
-    /* Fill the phone frame from the clock rim down to the desktop. */
-    transform: translate(-51.5%, -53%) scale(1.19);
   }
   .phone-panel-slot {
     display: block;
@@ -318,7 +316,11 @@ html.day .portfolio-console {
     aspect-ratio: 16 / 9;
     transform: translateX(-50%);
   }
-  .portfolio-projection-stage { transition: transform .72s ease-in-out; }
+  .portfolio-projection-stage {
+    /* Fill the phone frame from the clock rim down to the desktop. */
+    transform: translate(-51.6%, -53.3%) scale(1.24);
+    transition: transform .72s ease-in-out;
+  }
   /* Keep each subject centered within the cropped projection. */
   #app[data-focus='wall_clock'] .portfolio-projection-stage { transform: translate(-50%, -50%) scale(1.49); }
   #app[data-focus='calendar'] .portfolio-projection-stage { transform: translate(-59%, -50%) scale(1.8); }
