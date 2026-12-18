@@ -242,7 +242,7 @@ html.day .portfolio-console {
 .phone-panel-slot { display: none; }
 @media (max-width: 760px), (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
   #app[data-renderer='projection'] #scene-shell {
-    --room-height: clamp(62vw, 39%, 88vw);
+    --room-height: clamp(65vw, 39%, 81vw);
     display: flex;
     flex-direction: column;
     overflow: auto;
@@ -261,7 +261,12 @@ html.day .portfolio-console {
     height: var(--room-height);
     overflow: hidden;
   }
-  .portfolio-projection-stage { width: 100%; max-height: 100%; }
+  .portfolio-projection-stage {
+    width: 100%;
+    max-height: 100%;
+    /* Fill the phone frame from the clock rim down to the desktop. */
+    transform: translate(-51.5%, -53%) scale(1.19);
+  }
   .phone-panel-slot {
     display: block;
     position: relative;

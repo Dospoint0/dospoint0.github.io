@@ -332,9 +332,9 @@ try {
     console.log(`${width}×${height} @${dpr} DPR`, result.size);
   }
   const layout = await page(`const rect = selector => el(selector).getBoundingClientRect();
-    const scene=rect('#room'), header=rect('#scene-shell > header'), footer=rect('#scene-shell > footer');
+    const scene=rect('.portfolio-room-viewport'), header=rect('#scene-shell > header'), footer=rect('#scene-shell > footer');
     const panel=rect('.phone-panel-slot'), keys=[...document.querySelectorAll('.portfolio-console button')];
-    return { separated:scene.top<=1 && Math.abs(scene.bottom-panel.top)<=1 && Math.abs(panel.bottom-rect('#credits-pull').top)<=1,
+    return { cropped:rect('#room').width > scene.width*1.65, separated:scene.top<=1 && Math.abs(scene.bottom-panel.top)<=1 && Math.abs(panel.bottom-rect('#credits-pull').top)<=1,
       keys:keys.length===8 && keys.every(k=>k.getBoundingClientRect().height>=44),
       clean:!header.width && !footer.width && !rect('#markers').width,
       guide:el('.relay-screen').children.length===16 };`);
