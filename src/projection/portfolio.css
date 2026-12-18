@@ -299,3 +299,22 @@ html.day .portfolio-console {
     .portfolio-projection-stage { transition: none; }
   }
 }
+
+#app[data-renderer='projection'] #directory {
+  height: fit-content;
+  max-height: 100dvh;
+  width: min(440px, 90vw, max(320px, 69dvh));
+  margin-block: auto;
+  padding: 0 .6rem;
+  background: transparent;
+  color: ivory;
+  border: 0;
+  box-shadow: none;
+}
+#app[data-renderer='projection'] #directory::backdrop { background: #0708028c; }
+#app[data-renderer='projection'] #directory :is(#list, #menu-title) { display: none; }
+#directory .heading { justify-content: flex-end; }
+#directory .room-settings { background: #131510; color: #e2e0cb; padding: .5rem 1rem; }
+#directory .room-settings summary { cursor: pointer; font: .88rem monospace; }
+#directory .room-settings .volume { margin-top: 1rem; }
+#directory .room-settings :is(.volume, .links, output) { color: inherit; }

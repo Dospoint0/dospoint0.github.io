@@ -47,17 +47,20 @@
           <button data-close aria-label="Close room menu">Close</button>
         </div>
         <nav id="list" aria-label="Select an object"></nav>
-        <label class="volume">Volume <input id="volume" type="range" min="0" max="1" step=".01" /></label>
-        <div id="diffuse-lighting-preview" class="lighting-preview" hidden>
-          <button id="baked-lighting" type="button" aria-pressed="false">Baked floor and wall</button>
-          <span id="baked-lighting-status" role="status">Real-time lighting.</span>
-        </div>
-        <div class="links">
-          <a id="lighting-mode"></a>
-          <a href="https://github.com/Dospoint0">GitHub</a
-          ><a href="https://www.linkedin.com/in/naif-lohani-201076259">LinkedIn</a
-          ><a href="https://naiflohani.com/scheduler/">Scheduler</a>
-        </div>
+        <details class="room-settings">
+          <summary>Settings and links</summary>
+          <label class="volume">Volume <input id="volume" type="range" min="0" max="1" step=".01" /></label>
+          <div id="diffuse-lighting-preview" class="lighting-preview" hidden>
+            <button id="baked-lighting" type="button" aria-pressed="false">Baked floor and wall</button>
+            <span id="baked-lighting-status" role="status">Real-time lighting.</span>
+          </div>
+          <div class="links">
+            <a id="lighting-mode"></a>
+            <a href="https://github.com/Dospoint0">GitHub</a
+            ><a href="https://www.linkedin.com/in/naif-lohani-201076259">LinkedIn</a
+            ><a href="https://naiflohani.com/scheduler/">Scheduler</a>
+          </div>
+        </details>
       </dialog>
       <dialog id="note" class="dossier" aria-labelledby="dossier-title">
         <header class="paper-heading">

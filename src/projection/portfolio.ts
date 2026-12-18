@@ -53,7 +53,6 @@ const objectForTarget = new Map(ids.map((id) => [`NAV_${id}`, id]));
 interface SceneObject {
   marker: HTMLButtonElement;
   tip: HTMLElement;
-  itemLabel: HTMLElement;
   guideAction: HTMLElement;
   key: HTMLButtonElement;
   anchor?: Vector3;
@@ -278,6 +277,7 @@ export class ProjectionPortfolio {
             playbackRate: 0.96 + Math.random() * 0.08,
           }));
         }
+        if (this.directory.open) this.directory.close();
         if (id === 'back') this.home();
         else this.activate(id);
       }, { signal: this.controller.signal });
@@ -304,20 +304,8 @@ export class ProjectionPortfolio {
       marker.addEventListener('blur', () => this.setHover(null), opts);
       marker.addEventListener('click', () => this.activate(id), opts);
       el('markers').append(marker);
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.dataset.object = id;
-      const title = document.createElement('strong');
-      title.textContent = objects[id][0];
-      const itemLabel = document.createElement('span');
-      item.append(title, itemLabel);
-      item.addEventListener('click', () => {
-        this.directory.close();
-        this.activate(id);
-      }, opts);
-      el('list').append(item);
       const { key, guideAction } = keys.get(id)!;
-      this.objects.set(id, { marker, tip, itemLabel, key, guideAction, occluded: false });
+      this.objects.set(id, { marker, tip, key, guideAction, occluded: false });
     }
     this.syncLabels();
   }
@@ -330,15 +318,13 @@ export class ProjectionPortfolio {
   }
 
   private syncLabels() {
-    for (const [id, { tip, marker, itemLabel, key }] of this.objects) {
+    for (const [id, { tip, marker, key }] of this.objects) {
       const label = this.label(id);
-      itemLabel.textContent = label;
       tip.textContent = this.directPortfolio.matches && id === 'calendar' ? 'Schedule' : label;
       marker.setAttribute('aria-label', `${objects[id][0]} · ${label.replace('↗', '(opens a new tab)')}`);
       if (id === 'radio' || id === 'desk_lamp') {
         const pressed = String(id === 'radio' ? this.soundOn : this.day);
         marker.setAttribute('aria-pressed', pressed);
-        itemLabel.parentElement?.setAttribute('aria-pressed', pressed);
         key.setAttribute('aria-pressed', pressed);
       }
     }
@@ -408,8 +394,18 @@ export class ProjectionPortfolio {
       showLegend(visible);
       try { localStorage.setItem('attic.tooltips', visible ? 'on' : 'off'); } catch { /* Optional preference. */ }
     }, opts);
+    const phone = matchMedia('(max-width: 760px), (max-width: 960px) and (max-height: 500px) and (pointer: coarse)');
+    const placePanel = () => {
+      if (phone.matches) {
+        this.directory.close();
+        this.caption.parentElement!.after(this.console);
+      } else {
+        el('list').before(this.console);
+      }
+    };
+    placePanel();
+    phone.addEventListener('change', placePanel, opts);
     el('room-menu').addEventListener('click', () => {
-      if (this.pending) this.home();
       this.leaveScene();
       this.directory.showModal();
       el('room-menu').setAttribute('aria-expanded', 'true');
@@ -543,7 +539,7 @@ export class ProjectionPortfolio {
     }
     this.clearFocusUI();
     this.leaveScene();
-    this.restoreFocus ??= document.activeElement?.closest<HTMLButtonElement>('.marker, .portfolio-console button') ?? el('room-menu');
+    this.restoreFocus ??= document.activeElement?.closest<HTMLButtonElement>('.marker, #scene-shell .portfolio-console button') ?? el('room-menu');
     this.focus = id;
     this.updatePortfolioLink();
     this.returning = false;

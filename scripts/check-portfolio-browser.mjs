@@ -39,7 +39,7 @@ const call = (method, params = {}) => send(method, { context, ...params });
 const helpers = `
  const el = selector => document.querySelector(selector);
  const click = selector => { const target=el(selector); if(!target) throw Error('Missing '+selector);target.click(); };
- const focus = id => { if(!el('#directory').open) click('#room-menu'); click('#list [data-object='+id+']'); };
+ const focus = id => { if(!el('#directory').open) click('#room-menu'); click('#directory .portfolio-console [data-object='+id+']'); };
  const wait = async (predicate, label) => {
    for (let i=0; i<360; i++) { const value=predicate(); if(value)return value; await new Promise(r=>setTimeout(r,25)); }
    throw Error(label+' · '+el('#caption')?.textContent+' · '+el('#background-quality-status')?.textContent);
@@ -167,7 +167,7 @@ try {
   if (!nativeFocus) console.log('Firefox document lacks OS focus: exercised trusted Tab and programmatic activation of focused controls.');
   await activate('#room-menu');
   await page(`await wait(()=>el('#directory').open,'Keyboard menu');`);
-  await activate('#list [data-object=clipboard]');
+  await activate('#directory .portfolio-console [data-object=clipboard]');
   await page(`await wait(()=>!el('#read-note').hidden,'Clipboard focus');`);
   await activate('#read-note');
   await page(`await wait(()=>el('#note').open&&el('#resume-transcript h3')?.textContent.includes('Naif'),'Résumé content');`);
@@ -262,7 +262,7 @@ try {
   await page(`click('#legend'); if(el('#legend').getAttribute('aria-pressed')!=='false')throw Error('legend off'); click('#legend');
     click('#room-menu'); const volume=el('#volume');volume.value='0.45';volume.dispatchEvent(new Event('input'));click('#directory [data-close]');
     if(localStorage.getItem('attic:audio-volume')!=='0.45')throw Error('volume persistence');
-    const initiallyOn=el('#list [data-object=radio]').getAttribute('aria-pressed')==='true';
+    const initiallyOn=el('#directory .portfolio-console [data-object=radio]').getAttribute('aria-pressed')==='true';
     focus('radio'); await wait(()=>localStorage.getItem('attic:audio-muted')===(initiallyOn?'1':'0'),'radio first toggle');
     focus('radio'); await wait(()=>localStorage.getItem('attic:audio-muted')===(initiallyOn?'0':'1'),'radio second toggle');
     focus('desk_lamp'); await wait(()=>document.documentElement.classList.contains('day'),'Day');
