@@ -70,6 +70,7 @@ export class ProjectionPortfolio {
   private readonly stage = document.createElement('div');
   private readonly directPortfolio = matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse)');
   private readonly portfolioLink = document.createElement('a');
+  private readonly panelSlot = document.createElement('div');
   private readonly console = document.createElement('nav');
   private readonly fallback = document.createElement('img');
   private readonly retry = document.createElement('button');
@@ -136,7 +137,8 @@ export class ProjectionPortfolio {
         this.console.style.setProperty(`--${mode}-${state}`, `url("${url}")`);
       }
     }
-    this.caption.parentElement!.after(this.console);
+    this.panelSlot.className = 'phone-panel-slot';
+    this.caption.parentElement!.after(this.panelSlot);
     this.portfolioLink.className = 'portfolio-direct-link';
     this.portfolioLink.href = portfolioWebsite;
     this.portfolioLink.target = '_blank';
@@ -398,7 +400,7 @@ export class ProjectionPortfolio {
     const placePanel = () => {
       if (phone.matches) {
         this.directory.close();
-        this.caption.parentElement!.after(this.console);
+        this.panelSlot.append(this.console);
       } else {
         el('list').before(this.console);
       }
@@ -861,6 +863,7 @@ export class ProjectionPortfolio {
     this.retry.remove();
     this.portfolioLink.remove();
     this.console.remove();
+    this.panelSlot.remove();
     if ((import.meta.env.DEV || import.meta.env.VITE_PROJECTION_DIAGNOSTICS === '1') &&
         (window as Window & { __projectionRoom?: ProjectionRoom }).__projectionRoom === this.room) {
       Reflect.deleteProperty(window, '__projectionRoom');

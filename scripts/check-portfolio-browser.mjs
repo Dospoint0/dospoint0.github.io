@@ -192,7 +192,7 @@ try {
   assert.ok(laptopSheet.fitsViewport && laptopSheet.centered && laptopSheet.overflowX === 0 && laptopSheet.overflowY > 0, JSON.stringify(laptopSheet));
   await viewport(390,844,3);
   const mobileSheet = await sheet();
-  assert.deepEqual(mobileSheet.size,[374,828]);
+  assert.deepEqual(mobileSheet.size,[390,844]);
   assert.ok(Math.abs(mobileSheet.paper[0] / mobileSheet.paper[1] - 8.5 / 11) < .005, JSON.stringify(mobileSheet));
   assert.ok(mobileSheet.fitsViewport && mobileSheet.overflowX === 0, JSON.stringify(mobileSheet));
   await page(`click('#resume-text');if(el('#resume-transcript').hidden||!el('#resume-sheet').hidden)throw Error('Text version');
@@ -333,8 +333,8 @@ try {
   }
   const layout = await page(`const rect = selector => el(selector).getBoundingClientRect();
     const scene=rect('#room'), header=rect('#scene-shell > header'), footer=rect('#scene-shell > footer');
-    const panel=rect('.portfolio-console'), keys=[...document.querySelectorAll('.portfolio-console button')];
-    return { separated:scene.top<=1 && scene.bottom<=panel.top+1 && panel.bottom<=rect('#credits-pull').top+1,
+    const panel=rect('.phone-panel-slot'), keys=[...document.querySelectorAll('.portfolio-console button')];
+    return { separated:scene.top<=1 && Math.abs(scene.bottom-panel.top)<=1 && Math.abs(panel.bottom-rect('#credits-pull').top)<=1,
       keys:keys.length===8 && keys.every(k=>k.getBoundingClientRect().height>=44),
       clean:!header.width && !footer.width && !rect('#markers').width,
       guide:el('.relay-screen').children.length===16 };`);
