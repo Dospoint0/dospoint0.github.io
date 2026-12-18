@@ -37,8 +37,8 @@
       "y": -147
     },
     "calendar": {
-      "label": "Scheduler",
-      "description": "Find a group time",
+      "label": "Calendar",
+      "description": "Schedule a meeting, live!",
       "x": 0,
       "y": -147
     },
