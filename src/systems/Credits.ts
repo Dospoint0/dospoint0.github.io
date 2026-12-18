@@ -80,7 +80,8 @@ export function bindCredits(signal: AbortSignal, onOpen: () => void) {
     if (open) onOpen();
     handle.focus({ preventScroll: true });
     handle.setAttribute('aria-expanded', String(open));
-    handle.title = open ? 'Drag down or double-click to close credits' : 'Drag up or double-click for credits';
+    handle.textContent = open ? 'Close' : 'Credits';
+    handle.title = open ? 'Close credits' : 'Open credits';
     room.inert = open;
     screen.inert = !open;
     if (open) reel.scrollTop = 0;
@@ -104,11 +105,10 @@ export function bindCredits(signal: AbortSignal, onOpen: () => void) {
   window.addEventListener('pointerup', (event) => {
     if (!drag || drag.id !== event.pointerId) return;
     const distance = event.clientY - drag.y;
-    settle(Math.abs(distance) >= 28 ? distance < 0 : open);
+    settle(Math.abs(distance) >= 28 ? distance < 0 : Math.abs(distance) < 8 ? !open : open);
   }, opts);
   handle.addEventListener('pointercancel', () => settle(open), opts);
   handle.addEventListener('lostpointercapture', () => { if (drag) settle(open); }, opts);
-  handle.addEventListener('dblclick', () => settle(!open), opts);
   handle.addEventListener('click', (event) => {
     if (event.detail === 0) settle(!open); // Keyboard and assistive technology.
   }, opts);

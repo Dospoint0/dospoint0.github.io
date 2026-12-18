@@ -409,77 +409,69 @@ h2 {
 #projector.open { transform: translate(-50%, 0); }
 #projector.dragging { transition: none; }
 
-/* A stitched pull tab on the leading slat. */
+/* 35 mm film artwork by Nevit Dilmen, CC BY-SA 3.0. See CREDITS.md. */
+#projector {
+  --film: url('./film-strip.svg?inline');
+  --leader: max(44px, calc(36px + env(safe-area-inset-bottom)));
+}
 #credits-pull {
   position: absolute;
   bottom: 100%;
   left: 50%;
   transform: translateX(-50%);
-  min-height: 2rem;
-  padding: .18rem .85rem max(.25rem, env(safe-area-inset-bottom));
-  background: #322e27;
-  border: 1px solid #665f50;
-  border-bottom: 0;
-  border-radius: 5px 5px 0 0;
-  color: #d4cbb8;
-  font: .64rem/1.1 ui-monospace, monospace;
-  letter-spacing: .1em;
+  width: 8rem;
+  height: var(--leader);
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: var(--film) center / 100% 100% no-repeat, #dfd2ad;
+  color: #211f19;
+  font: bold .78rem monospace;
   text-transform: uppercase;
-  box-shadow: none;
-  cursor: ns-resize;
-  user-select: none;
+  letter-spacing: .14em;
   touch-action: none;
 }
-#credits-pull::before {
-  content: '';
-  display: block;
-  width: 1.25rem;
-  margin: .08rem auto .25rem;
-  border-top: 1px dashed #918778;
-}
-
-/* The matte cloth stretches between a capped lift bar and the roller housing. */
 #credits-screen {
   height: 100%;
-  margin-inline: 6px;
   display: flex;
   flex-direction: column;
-  position: relative;
-  border-inline: clamp(6px, 1vw, 12px) solid #272623;
-  color: #36352e;
-  background-color: #d5d1bf;
-  background-image:
-    repeating-linear-gradient(0deg, transparent 0 2px, #504c4110 2px 3px),
-    repeating-linear-gradient(90deg, transparent 0 2px, #fffaf00c 2px 3px);
+  background: #121310;
+  color: #ede4cd;
 }
-#credits-screen::before,
-.projector-case {
-  margin-inline: calc(-1 * clamp(6px, 1vw, 12px) - 6px);
-  border-inline: 5px solid #262624;
-  background: linear-gradient(#575750, #85847c 22%, #4f504b 56%, #343531 90%);
-}
-#credits-screen::before {
+#credits-screen::before, .projector-case::after {
   content: '';
-  flex: 0 0 10px;
-  border-radius: 2px;
+  display: block;
+  height: 18px;
+  flex: none;
+  background: var(--film) center top / 124px 112px repeat-x, #dfd2ad;
 }
 .projector-case {
-  flex: none;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  min-height: 2rem;
-  padding: .2rem .75rem max(.2rem, env(safe-area-inset-bottom));
-  border-top: 3px solid #252521;
+  padding-bottom: env(safe-area-inset-bottom);
+  text-align: center;
 }
+.projector-case::after { background-position: center bottom; }
 #credits-play {
-  padding: .12rem .5rem;
-  border: 1px solid #262521;
-  border-radius: 2px;
-  background: #383833;
-  color: #eee9d9;
-  font: .67rem/1.6 ui-monospace, monospace;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  color: #ede4cd;
+  font: .85rem monospace;
 }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 600px) {
+  #projector {
+    width: 100%;
+    height: calc(100dvh - var(--leader));
+    aspect-ratio: auto;
+    background: #121310;
+  }
+  #projector.open::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--leader)) 0 100%;
+    background: #121310;
+  }
+}
+
 #credits-reel {
   flex: 1;
   min-height: 0;

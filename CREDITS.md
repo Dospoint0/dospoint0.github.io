@@ -16,6 +16,9 @@
 
 ## Art
 
+- 35 mm film strip, resized for the credits: [Nevit Dilmen](https://commons.wikimedia.org/wiki/File:Film_strip.svg)
+- Film artwork and adapted SVG license: [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
+
 - Framed photograph: [Photographer credit pending](public/images/painting.jpg)
 
 ## Sounds
