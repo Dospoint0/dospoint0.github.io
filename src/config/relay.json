@@ -1,0 +1,37 @@
+{
+  "desk_lamp": {
+    "label": "Light",
+    "description": "Switch between light and night mode",
+    "x": -90, "y": 74
+  },
+  "wall_clock": {
+    "label": "Clock",
+    "description": "Create Live Wallpaper For Prayer times",
+    "x": 0, "y": 74
+  },
+  "clipboard": {
+    "label": "Dossier",
+    "description": "Read my résumé and bio",
+    "x": 90, "y": 74
+  },
+  "radio": {
+    "label": "Sound",
+    "description": "Turn the bunker sound on or off",
+    "x": -90, "y": -9
+  },
+  "calendar": {
+    "label": "Agenda",
+    "description": "Open the scheduler to book a meeting",
+    "x": 0, "y": -9
+  },
+  "mail": {
+    "label": "Mail",
+    "description": "Write me a message",
+    "x": 90, "y": -9
+  },
+  "computer_screen": {
+    "label": "Computer",
+    "description": "Open my portfolio in a new tab",
+    "x": 0, "y": -91
+  }
+}

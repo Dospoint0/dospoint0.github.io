@@ -15,6 +15,7 @@ import { makeProjectionShimmer } from './shimmer';
 import { ProjectionRoom } from './room';
 import { makeProjectionTerminal, readInteractiveResumeUrl, terminalResumeStatus } from './terminal';
 import { deriveTerminalCamera, terminalCameraName } from './terminalCamera';
+import relay from '../config/relay.json';
 import './portfolio.css';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -55,7 +56,6 @@ interface SceneObject {
   itemLabel: HTMLElement;
   /** Portrait-phone control panel key below the scene. */
   key: HTMLButtonElement;
-  keyLabel: HTMLElement;
   anchor?: Vector3;
   verticalExtent?: readonly [Vector3, Vector3];
   occluded: boolean;
@@ -128,18 +128,31 @@ export class ProjectionPortfolio {
     // Other layouts hide the panel in CSS and keep the in-scene markers and room menu.
     this.console.className = 'portfolio-console';
     this.console.setAttribute('aria-label', 'Bunker control panel');
-    const consoleTitle = document.createElement('p');
-    consoleTitle.className = 'portfolio-console-title';
-    consoleTitle.textContent = 'Stations';
-    this.console.append(consoleTitle);
+    const params = new URLSearchParams(location.search);
+    const variant = params.get('controller');
+    const panel = variant === 'signal' || variant === 'dispatch' ? variant : 'relay';
+    this.console.dataset.panel = panel;
+    const lighting = params.get('controllerLight');
+    const fixed = lighting === 'original' || lighting === 'desk' || lighting === 'crt';
+    for (const mode of ['night', 'day']) {
+      const finish = fixed ? lighting : mode === 'day' ? 'desk' : 'crt';
+      const file = finish === 'original' ? panel : panel + '-' + finish;
+      for (const state of ['up', 'down']) {
+        const suffix = state === 'down' ? '-down' : '';
+        const url = projectionAsset(`${file}${suffix}.webp`);
+        this.console.style.setProperty(`--${mode}-${state}`, `url("${url}")`);
+      }
+    }
     this.caption.parentElement!.after(this.console);
     this.portfolioLink.className = 'portfolio-direct-link';
     this.portfolioLink.href = portfolioWebsite;
     this.portfolioLink.target = '_blank';
     this.portfolioLink.rel = 'noopener noreferrer';
-    this.portfolioLink.textContent = 'Open portfolio (new tab)';
+    this.portfolioLink.textContent = 'Open portfolio ↗';
+    this.portfolioLink.setAttribute('aria-label', 'Open portfolio in a new tab');
     this.portfolioLink.hidden = true;
     this.caption.after(this.portfolioLink);
+    if (panel === 'relay') this.setupButtonGuide();
     this.retry.type = 'button';
     this.retry.hidden = true;
     this.retry.textContent = 'Retry graphics';
@@ -244,6 +257,32 @@ export class ProjectionPortfolio {
     }
   }
 
+  private setupButtonGuide() {
+    const guide = el<HTMLDialogElement>('button-guide');
+    const list = guide.querySelector('dl')!;
+    list.replaceChildren();
+    for (const { label, description } of Object.values(relay)) {
+      const name = document.createElement('dt');
+      name.textContent = label;
+      const action = document.createElement('dd');
+      action.textContent = description;
+      list.append(name, action);
+    }
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.id = 'open-button-guide';
+    trigger.textContent = 'Button guide';
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-controls', guide.id);
+    trigger.addEventListener('click', () => guide.showModal());
+    this.portfolioLink.after(trigger);
+    this.controller.signal.addEventListener('abort', () => {
+      guide.close();
+      trigger.remove();
+    });
+  }
+
   private makeObjects() {
     const opts = { signal: this.controller.signal };
     for (const id of ids) {
@@ -275,18 +314,27 @@ export class ProjectionPortfolio {
       const key = document.createElement('button');
       key.type = 'button';
       key.dataset.object = id;
-      const index = document.createElement('span');
-      index.className = 'key-index';
-      index.setAttribute('aria-hidden', 'true');
-      index.textContent = String(ids.indexOf(id) + 1).padStart(2, '0');
-      const keyTitle = document.createElement('strong');
-      keyTitle.textContent = objects[id][0];
-      const keyLabel = document.createElement('span');
-      keyLabel.className = 'key-action';
-      key.append(index, keyTitle, keyLabel);
-      key.addEventListener('click', () => this.activate(id), opts);
+      if (this.console.dataset.panel === 'relay') {
+        const { x, y, label, description } = relay[id];
+        key.style.setProperty('--x', String(x));
+        key.style.setProperty('--y', String(y));
+        const plate = document.createElement('span');
+        plate.className = 'key-legend';
+        plate.textContent = label;
+        key.append(plate);
+        key.setAttribute('aria-label', `${label} · ${description}`);
+        key.title = description;
+      }
+      key.addEventListener('click', () => {
+        if (this.soundOn) {
+          void this.audio.unlock().then(() => this.audio.play('panel_press', {
+            playbackRate: 0.96 + Math.random() * 0.08,
+          }));
+        }
+        this.activate(id);
+      }, opts);
       this.console.append(key);
-      this.objects.set(id, { marker, tip, itemLabel, key, keyLabel, occluded: false });
+      this.objects.set(id, { marker, tip, itemLabel, key, occluded: false });
     }
     this.syncLabels();
   }
@@ -299,10 +347,11 @@ export class ProjectionPortfolio {
   }
 
   private syncLabels() {
-    for (const [id, { tip, marker, itemLabel, key, keyLabel }] of this.objects) {
+    for (const [id, { tip, marker, itemLabel, key }] of this.objects) {
       const label = this.label(id);
-      tip.textContent = itemLabel.textContent = keyLabel.textContent = label;
-      key.setAttribute('aria-label', `${objects[id][0]} · ${label.replace('↗', '(opens a new tab)')}`);
+      itemLabel.textContent = label;
+      tip.textContent = this.directPortfolio.matches && id === 'calendar' ? 'Schedule' : label;
+      if (this.console.dataset.panel !== 'relay') key.setAttribute('aria-label', `${objects[id][0]} · ${label}`);
       marker.setAttribute('aria-label', `${objects[id][0]} · ${label.replace('↗', '(opens a new tab)')}`);
       if (id === 'radio' || id === 'desk_lamp') {
         const pressed = String(id === 'radio' ? this.soundOn : this.day);
@@ -362,8 +411,13 @@ export class ProjectionPortfolio {
       legend.setAttribute('aria-pressed', String(visible));
       el('markers').classList.toggle('without-tips', !visible);
     };
-    try { showLegend(localStorage.getItem('attic.tooltips') !== 'off'); }
-    catch { showLegend(true); }
+    const hasPanel = matchMedia('(max-width: 760px) and (orientation: portrait)').matches;
+    let legendVisible = !hasPanel;
+    try {
+      const preference = localStorage.getItem('attic.tooltips');
+      if (preference) legendVisible = preference === 'on';
+    } catch { /* Keep the layout default. */ }
+    showLegend(legendVisible);
     legend.addEventListener('click', () => {
       const visible = legend.getAttribute('aria-pressed') !== 'true';
       showLegend(visible);
@@ -545,7 +599,7 @@ export class ProjectionPortfolio {
       this.offer(scheduler, 'Open scheduler');
     } else if (id === 'clipboard') el('read-note').hidden = false;
     else if (id === 'wall_clock') {
-      this.caption.textContent = 'Prayer times';
+      this.caption.textContent = this.directPortfolio.matches ? relay.wall_clock.description : 'Prayer times';
       this.offer(prayer, 'Open prayer times');
     } else {
       this.caption.textContent = terminalResumeStatus;
@@ -709,7 +763,7 @@ export class ProjectionPortfolio {
     this.audio.startClockTicks(this.focus === 'wall_clock' ? 2.6 : 1);
   }
 
-  /** Day lights the two caged wall lamps; night, the single desk lamp. */
+  /** The desk lamp joins the ceiling light in day mode. */
   private halogenLevel() { return this.day ? 1.25 : 1; }
 
   private switchHalogen() {

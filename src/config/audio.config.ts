@@ -36,6 +36,7 @@ export const audioConfig = {
     radio_off: { file: 'radio_off.mp3', volume: 0.5, loop: false },
     crt_on: { file: 'crt_on.mp3', volume: 0.42, loop: false },
     crt_off: { file: 'crt_off.mp3', volume: 0.42, loop: false },
+    panel_press: { file: 'panel_press.mp3', volume: 0.65, loop: false },
     lamp_switch: { file: 'lamp_switch.mp3', volume: 0.55, loop: false },
     paper_shuffle: { file: 'paper_shuffle.mp3', volume: 0.38, loop: false, cooldownMs: 1600 },
     pen_scratch: { file: 'pen_scratch.mp3', volume: 0.36, loop: false, cooldownMs: 2200 },

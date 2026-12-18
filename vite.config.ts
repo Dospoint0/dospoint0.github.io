@@ -1,11 +1,9 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 
-const projectionFiles = [
-  'camera.json', 'interactive.optimized.glb',
-  ...['day', 'night'].flatMap((state) => ['2k', '4k', '6k'].map((tier) => `${state}_${tier}.webp`)),
-];
+const projectionFiles = readdirSync(new URL('./public/projection/', import.meta.url))
+  .filter((file) => /\.(webp|json|glb)$/.test(file));
 const projectionVersions = Object.fromEntries(projectionFiles.map((file) => {
   const bytes = readFileSync(new URL(`./public/projection/${file}`, import.meta.url));
   return [file, createHash('sha256').update(bytes).digest('hex').slice(0, 16)];

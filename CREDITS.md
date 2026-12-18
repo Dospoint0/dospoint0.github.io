@@ -38,3 +38,5 @@ All sounds are CC0 recordings from Freesound, trimmed and levelled for the site 
 
 - Punk Kid: [Chris Hansen](https://www.1001fonts.com/punk-kid-font.html)
 - Rubik Wet Paint: [The Rubik Filtered Project Authors](https://github.com/google/fonts/tree/main/ofl/rubikwetpaint)
+
+The phone controllers adapt the housing and push buttons of [tevy’s Control Button Panel](https://tevy.dev/models/button-panel) (CC0). Their finishes, layouts, legends, Cycles renders and switch audio were produced for this site.

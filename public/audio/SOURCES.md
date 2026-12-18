@@ -38,3 +38,5 @@ synthesized.
 
 The older placeholder files (`crt_on.wav`, `static.wav`, `tick.wav`, `tuned_chime.wav`, `ui_click.wav`,
 `ui_hover.wav`) came before this sourcing pass. They are not covered by this table.
+
+**panel_press.mp3** — Original synthesized switch sound for the phone controls. Filtered noise and damped oscillators simulate the catch, impact and spring return. No sampled recordings or royalty payments.
