@@ -54,7 +54,7 @@ interface SceneObject {
   marker: HTMLButtonElement;
   tip: HTMLElement;
   itemLabel: HTMLElement;
-  /** Portrait-phone control panel key below the scene. */
+  guideAction: HTMLElement;
   key: HTMLButtonElement;
   anchor?: Vector3;
   verticalExtent?: readonly [Vector3, Vector3];
@@ -127,22 +127,13 @@ export class ProjectionPortfolio {
     this.viewport.append(frame);
     frame.append(this.stage);
     this.stage.append(this.fallback, this.canvas, el('markers'), el('display'));
-    // Portrait phones put the scene at the top and every object action on a panel below it.
-    // Other layouts hide the panel in CSS and keep the in-scene markers and room menu.
     this.console.className = 'portfolio-console';
-    this.console.setAttribute('aria-label', 'Bunker control panel');
-    const params = new URLSearchParams(location.search);
-    const variant = params.get('controller');
-    const panel = variant === 'signal' || variant === 'dispatch' ? variant : 'relay';
-    this.console.dataset.panel = panel;
-    const lighting = params.get('controllerLight');
-    const fixed = lighting === 'original' || lighting === 'desk' || lighting === 'crt';
+    this.console.setAttribute('aria-label', 'Relay 63 control panel');
     for (const mode of ['night', 'day']) {
-      const finish = fixed ? lighting : mode === 'day' ? 'desk' : 'crt';
-      const file = finish === 'original' ? panel : panel + '-' + finish;
+      const light = mode === 'day' ? 'desk' : 'crt';
       for (const state of ['up', 'down']) {
         const suffix = state === 'down' ? '-down' : '';
-        const url = projectionAsset(`${file}${suffix}.webp`);
+        const url = projectionAsset(`console-${light}${suffix}.webp`);
         this.console.style.setProperty(`--${mode}-${state}`, `url("${url}")`);
       }
     }
@@ -155,7 +146,6 @@ export class ProjectionPortfolio {
     this.portfolioLink.setAttribute('aria-label', 'Open portfolio in a new tab');
     this.portfolioLink.hidden = true;
     this.caption.after(this.portfolioLink);
-    if (panel === 'relay') this.setupButtonGuide();
     this.retry.type = 'button';
     this.retry.hidden = true;
     this.retry.textContent = 'Retry graphics';
@@ -260,33 +250,45 @@ export class ProjectionPortfolio {
     }
   }
 
-  private setupButtonGuide() {
-    const guide = el<HTMLDialogElement>('button-guide');
-    const list = guide.querySelector('dl')!;
-    list.replaceChildren();
-    for (const { label, description } of Object.values(relay)) {
+  private makePanel() {
+    const guide = document.createElement('dl');
+    guide.className = 'relay-screen';
+    this.console.append(guide);
+    const keys = new Map<keyof typeof relay, { key: HTMLButtonElement; guideAction: HTMLElement }>();
+    for (const id of Object.keys(relay) as (keyof typeof relay)[]) {
+      const { label, description, x, y } = relay[id];
       const name = document.createElement('dt');
-      name.textContent = label;
       const action = document.createElement('dd');
+      name.textContent = label;
       action.textContent = description;
-      list.append(name, action);
-    }
+      guide.append(name, action);
 
-    const trigger = document.createElement('button');
-    trigger.type = 'button';
-    trigger.id = 'open-button-guide';
-    trigger.textContent = 'Button guide';
-    trigger.setAttribute('aria-haspopup', 'dialog');
-    trigger.setAttribute('aria-controls', guide.id);
-    trigger.addEventListener('click', () => guide.showModal());
-    this.portfolioLink.after(trigger);
-    this.controller.signal.addEventListener('abort', () => {
-      guide.close();
-      trigger.remove();
-    });
+      const key = document.createElement('button');
+      key.type = 'button';
+      key.dataset.object = id;
+      key.style.setProperty('--x', String(x));
+      key.style.setProperty('--y', String(y));
+      key.setAttribute('aria-label', `${label} · ${description}`);
+      const plate = document.createElement('span');
+      plate.textContent = label;
+      key.append(plate);
+      key.addEventListener('click', () => {
+        if (this.soundOn) {
+          void this.audio.unlock().then(() => this.audio.play('panel_press', {
+            playbackRate: 0.96 + Math.random() * 0.08,
+          }));
+        }
+        if (id === 'back') this.home();
+        else this.activate(id);
+      }, { signal: this.controller.signal });
+      this.console.append(key);
+      keys.set(id, { key, guideAction: action });
+    }
+    return keys;
   }
 
   private makeObjects() {
+    const keys = this.makePanel();
     const opts = { signal: this.controller.signal };
     for (const id of ids) {
       const marker = document.createElement('button');
@@ -314,30 +316,8 @@ export class ProjectionPortfolio {
         this.activate(id);
       }, opts);
       el('list').append(item);
-      const key = document.createElement('button');
-      key.type = 'button';
-      key.dataset.object = id;
-      if (this.console.dataset.panel === 'relay') {
-        const { x, y, label, description } = relay[id];
-        key.style.setProperty('--x', String(x));
-        key.style.setProperty('--y', String(y));
-        const plate = document.createElement('span');
-        plate.className = 'key-legend';
-        plate.textContent = label;
-        key.append(plate);
-        key.setAttribute('aria-label', `${label} · ${description}`);
-        key.title = description;
-      }
-      key.addEventListener('click', () => {
-        if (this.soundOn) {
-          void this.audio.unlock().then(() => this.audio.play('panel_press', {
-            playbackRate: 0.96 + Math.random() * 0.08,
-          }));
-        }
-        this.activate(id);
-      }, opts);
-      this.console.append(key);
-      this.objects.set(id, { marker, tip, itemLabel, key, occluded: false });
+      const { key, guideAction } = keys.get(id)!;
+      this.objects.set(id, { marker, tip, itemLabel, key, guideAction, occluded: false });
     }
     this.syncLabels();
   }
@@ -354,7 +334,6 @@ export class ProjectionPortfolio {
       const label = this.label(id);
       itemLabel.textContent = label;
       tip.textContent = this.directPortfolio.matches && id === 'calendar' ? 'Schedule' : label;
-      if (this.console.dataset.panel !== 'relay') key.setAttribute('aria-label', `${objects[id][0]} · ${label}`);
       marker.setAttribute('aria-label', `${objects[id][0]} · ${label.replace('↗', '(opens a new tab)')}`);
       if (id === 'radio' || id === 'desk_lamp') {
         const pressed = String(id === 'radio' ? this.soundOn : this.day);
@@ -375,6 +354,9 @@ export class ProjectionPortfolio {
     for (const [id, state] of this.objects) {
       state.marker.classList.toggle('active', id === this.hovered || id === this.focus);
       state.key.classList.toggle('active', id === this.focus);
+      state.guideAction.classList.toggle('selected', id === this.focus);
+      state.guideAction.textContent = id === this.focus && !this.pending && id !== 'computer_screen'
+        ? 'Press again to open' : relay[id].description;
       if (id === this.focus) state.key.setAttribute('aria-current', 'true');
       else state.key.removeAttribute('aria-current');
     }

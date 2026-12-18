@@ -1,37 +1,10 @@
 {
-  "desk_lamp": {
-    "label": "Light",
-    "description": "Switch between light and night mode",
-    "x": -90, "y": 74
-  },
-  "wall_clock": {
-    "label": "Clock",
-    "description": "Create Live Wallpaper For Prayer times",
-    "x": 0, "y": 74
-  },
-  "clipboard": {
-    "label": "Dossier",
-    "description": "Read my résumé and bio",
-    "x": 90, "y": 74
-  },
-  "radio": {
-    "label": "Sound",
-    "description": "Turn the bunker sound on or off",
-    "x": -90, "y": -9
-  },
-  "calendar": {
-    "label": "Agenda",
-    "description": "Open the scheduler to book a meeting",
-    "x": 0, "y": -9
-  },
-  "mail": {
-    "label": "Mail",
-    "description": "Write me a message",
-    "x": 90, "y": -9
-  },
-  "computer_screen": {
-    "label": "Computer",
-    "description": "Open my portfolio in a new tab",
-    "x": 0, "y": -91
-  }
+  "computer_screen": { "label": "Computer", "description": "Open portfolio", "x": -87, "y": 1 },
+  "back": { "label": "Back", "description": "Return to room", "x": 87, "y": 1 },
+  "desk_lamp": { "label": "Light", "description": "Switch day / night", "x": -90, "y": -73 },
+  "wall_clock": { "label": "Clock", "description": "Create Live Wallpaper For Prayer times", "x": 0, "y": -73 },
+  "clipboard": { "label": "Dossier", "description": "Résumé and bio", "x": 90, "y": -73 },
+  "radio": { "label": "Sound", "description": "Toggle audio", "x": -90, "y": -147 },
+  "calendar": { "label": "Agenda", "description": "Book a meeting", "x": 0, "y": -147 },
+  "mail": { "label": "Mail", "description": "Write a letter", "x": 90, "y": -147 }
 }

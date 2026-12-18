@@ -11,10 +11,9 @@ export const audioFiles = [
 export const productionAssets = [
   'projection/camera.json', 'projection/interactive.optimized.glb',
   ...['day', 'night'].flatMap((state) => ['2k', '4k', '6k'].map((tier) => `projection/${state}_${tier}.webp`)),
-  ...['relay', 'signal', 'dispatch'].flatMap((panel) =>
-    ['', '-crt', '-desk'].flatMap((light) => [
-      `projection/${panel}${light}.webp`, `projection/${panel}${light}-down.webp`,
-    ])),
+  ...['crt', 'desk'].flatMap((light) => [
+    `projection/console-${light}.webp`, `projection/console-${light}-down.webp`,
+  ]),
   ...audioFiles,
   'fonts/punk-kid.ttf', 'fonts/punk-kid-license.txt', 'images/painting.jpg',
   'markdowns/Intelligence Report.md', 'markdowns/Resume- Software Engineering.md',

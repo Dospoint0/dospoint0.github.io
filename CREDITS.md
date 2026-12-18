@@ -2,6 +2,10 @@
 
 ## 3D models
 
+- Relay 63 housing and switches, adapted from Control Button Panel (CC0): [tevy](https://tevy.dev/models/button-panel)
+- Terminal glass adapted from the portfolio monitor: [Bunker scene](https://naiflohani.com/)
+- Relay 63 bezel, speaker grille, button animation, finishes and Cycles lighting: Original site work
+
 - Classic Laptop: [Arrangemonk](https://polyhaven.com/a/classic_laptop)
 - Binder Notebook: [DaDrood](https://polyhaven.com/a/binder_notebook)
 - Mantel Clock 01: [Rico Cilliers and Yann Kervran](https://polyhaven.com/a/mantel_clock_01)
@@ -23,7 +27,7 @@
 
 ## Sounds
 
-All sounds are CC0 recordings from Freesound, trimmed and levelled for the site (details in public/audio/SOURCES.md).
+- Relay 63 switch press: Original synthesized audio
 
 - Mains hum (Transformer buzz): [logant547](https://freesound.org/people/logant547/sounds/677736/)
 - Lamp buzz (Room with Buzz Incandescent light bulb): [ST303](https://freesound.org/people/ST303/sounds/201788/)
@@ -41,5 +45,3 @@ All sounds are CC0 recordings from Freesound, trimmed and levelled for the site 
 
 - Punk Kid: [Chris Hansen](https://www.1001fonts.com/punk-kid-font.html)
 - Rubik Wet Paint: [The Rubik Filtered Project Authors](https://github.com/google/fonts/tree/main/ofl/rubikwetpaint)
-
-The phone controllers adapt the housing and push buttons of [tevy’s Control Button Panel](https://tevy.dev/models/button-panel) (CC0). Their finishes, layouts, legends, Cycles renders and switch audio were produced for this site.
