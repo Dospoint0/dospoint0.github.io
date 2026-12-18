@@ -122,7 +122,10 @@ export class ProjectionPortfolio {
     this.fallback.alt = 'The bunker worktable';
     this.fallback.hidden = true;
     this.caption.parentElement!.before(this.viewport);
-    this.viewport.append(this.stage);
+    const frame = document.createElement('div');
+    frame.className = 'projection-frame';
+    this.viewport.append(frame);
+    frame.append(this.stage);
     this.stage.append(this.fallback, this.canvas, el('markers'), el('display'));
     // Portrait phones put the scene at the top and every object action on a panel below it.
     // Other layouts hide the panel in CSS and keep the in-scene markers and room menu.
@@ -160,7 +163,7 @@ export class ProjectionPortfolio {
     this.dossier = loadDossierContent(this.controller.signal);
     this.audio.onUnlock(() => this.syncAmbience());
     this.room = new ProjectionRoom(this.canvas, {
-      viewport: this.viewport,
+      viewport: frame,
       initialCamera: 'CAM_home',
       initialDay: false,
       initialQuality: this.qualityMode,

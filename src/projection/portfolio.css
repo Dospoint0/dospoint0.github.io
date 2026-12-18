@@ -435,3 +435,27 @@
 @media (prefers-reduced-motion: reduce) {
   .portfolio-console button::before { transition: none; }
 }
+
+.projection-frame { position: absolute; inset: 0; }
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .portfolio-room-viewport {
+    overflow: hidden;
+    aspect-ratio: auto;
+    height: clamp(71vw, 35svh, 86vw);
+  }
+  .projection-frame {
+    inset: 0 auto 0 50%;
+    aspect-ratio: 16 / 9;
+    transform: translateX(-50%);
+  }
+  .portfolio-projection-stage { transition: transform .72s ease-in-out; }
+  /* Keep each subject centered within the cropped projection. */
+  #app[data-focus='wall_clock'] .portfolio-projection-stage { transform: translate(-50%, -50%) scale(1.49); }
+  #app[data-focus='calendar'] .portfolio-projection-stage { transform: translate(-59%, -50%) scale(1.8); }
+  #app[data-focus='mail'] .portfolio-projection-stage { transform: translate(-60%, -65%) scale(1.31); }
+  #app[data-focus='clipboard'] .portfolio-projection-stage { transform: translate(-47%, -68%) scale(1.38); }
+  @media (prefers-reduced-motion: reduce) {
+    .portfolio-projection-stage { transition: none; }
+  }
+}
