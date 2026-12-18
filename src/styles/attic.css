@@ -833,3 +833,27 @@ h2 {
   display: grid;
   gap: .4rem;
 }
+
+#resume-zoom { display: none; }
+@media (max-width: 760px) {
+  #note.dossier {
+    width: 100vw;
+    height: 100dvh;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    border: 0;
+    background: #fff;
+    box-shadow: none;
+  }
+  #note .paper-heading { margin: .35rem .6rem; }
+  #note .paper-heading > div { display: none; }
+  #note .paper-heading { position: absolute; top: env(safe-area-inset-top); right: 0; z-index: 1; }
+  #note .dossier-folder { grid-template: auto auto minmax(0, 1fr) / 100%; }
+  #note .dossier-tabs { grid-area: 1 / 1; min-height: 3rem; padding-left: .4rem; }
+  #note .dossier-actions { grid-area: 2 / 1; justify-content: space-around; gap: .25rem; padding: .35rem; font-size: .75rem; }
+  #note .dossier-folder [role='tabpanel'] { grid-row: 3; }
+  #note #dossier-resume { padding: 0; border: none; background: white; scrollbar-gutter: auto; box-shadow: none; overflow: auto; }
+  #note #resume-sheet { box-shadow: none; }
+  #note #resume-sheet.enlarged { max-width: none; }
+  #note #resume-transcript { padding: 1rem; }
+  #note:has(#resume-sheet:not([hidden])) #resume-zoom { display: block; }
+}

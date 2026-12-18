@@ -94,6 +94,12 @@ function mountResumeSheet(signal: AbortSignal) {
   const sheet = document.getElementById('resume-sheet')!;
   const page = document.getElementById('resume-page') as HTMLImageElement;
   const toggle = document.getElementById('resume-text')!;
+  const zoom = document.getElementById('resume-zoom')!;
+  zoom.addEventListener('click', () => {
+    const enlarged = sheet.classList.toggle('enlarged');
+    zoom.setAttribute('aria-pressed', String(enlarged));
+    zoom.textContent = enlarged ? 'Fit page' : 'Zoom in';
+  }, { signal });
   toggle.addEventListener('click', () => showResumeText(toggle.getAttribute('aria-pressed') !== 'true'), { signal });
   page.addEventListener('error', () => showResumeText(true), { signal, once: true });
   page.src = assetUrl('resume/Naif-Lohani-Resume.svg');
