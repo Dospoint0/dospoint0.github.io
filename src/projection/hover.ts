@@ -164,7 +164,7 @@ export function makeProjectionHover(
   const sideOf = (mesh: Mesh) => (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material).side;
 
   const targets = new Map<string, { group: Group; strength: { value: number }; variants: Map<Side, ShaderMaterial> }>();
-  const dye = { value: new Color('#b6b467') };
+  const dye = { value: new Color('#e59b48') };
   for (const [name, meshes] of navTargetMeshes(root)) {
     const tintGroup = new Group();
     tintGroup.name = `${name}-hover`;

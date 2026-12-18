@@ -84,7 +84,7 @@
 }
 
 #app[data-focus='computer_screen'] #display {
-  box-shadow: 0 0 1.5rem #b6b467aa, inset 0 0 1rem #b6b46755;
+  box-shadow: 0 0 1.5rem #e59b48aa, inset 0 0 1rem #e59b4855;
 }
 
 .portfolio-quality {
@@ -242,13 +242,9 @@ html.day .portfolio-console {
 .phone-panel-slot { display: none; }
 @media (max-width: 760px), (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
   #app[data-renderer='projection'] #scene-shell {
-    --room-height: min(75.5vw, 100% - 300px);
     display: flex;
     flex-direction: column;
-    overflow: auto;
-    overscroll-behavior: contain;
-    bottom: max(44px, calc(36px + env(safe-area-inset-bottom)));
-    padding-top: env(safe-area-inset-top);
+    position: relative;
   }
   #app[data-renderer='projection'] #scene-shell > header,
   #app[data-renderer='projection']:not([data-ready='fallback']) #scene-shell > footer,
@@ -258,7 +254,7 @@ html.day .portfolio-console {
     position: relative;
     inset: auto;
     flex: none;
-    height: var(--room-height);
+    height: 75.5vw;
     overflow: hidden;
   }
   .portfolio-projection-stage {
@@ -268,8 +264,10 @@ html.day .portfolio-console {
   .phone-panel-slot {
     display: block;
     position: relative;
-    flex: 1;
-    min-height: 300px;
+    flex: none;
+    width: min(100%, 440px);
+    aspect-ratio: 914 / 1212;
+    margin-inline: auto;
     overflow: hidden;
     container-type: size;
   }
@@ -280,9 +278,9 @@ html.day .portfolio-console {
     top: calc(-27 / 1212 * 100%);
     left: 50%;
     transform: translateX(-50%);
-    width: min(calc(972 / 914 * 100%), 105cqh);
+    width: calc(972 / 914 * 100%);
     height: calc(1260 / 1212 * 100%);
-    background-size: 100% 100%;
+    background-size: contain;
     container-type: size;
   }
   .phone-panel-slot .relay-screen {
@@ -293,13 +291,13 @@ html.day .portfolio-console {
   }
   @media (orientation: landscape) {
     #app[data-renderer='projection'] #scene-shell {
-      bottom: 0;
+      position: absolute;
       flex-direction: row;
       align-items: center;
       padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
     }
     .portfolio-room-viewport { flex: 1; height: 100%; }
-    .phone-panel-slot { flex: none; width: min(46vw, 76dvh); height: 100%; min-height: 0; }
+    .phone-panel-slot { width: min(46vw, calc(914 / 1212 * 100dvh)); }
     #credits-pull { left: 25%; }
   }
 }
@@ -307,9 +305,18 @@ html.day .portfolio-console {
 .projection-frame { position: absolute; inset: 0; }
 
 @media (max-width: 760px) and (orientation: portrait) {
-  .portfolio-room-viewport {
-    overflow: hidden;
-    aspect-ratio: auto;
+  #app[data-renderer='projection'] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  #app[data-renderer='projection']:has(#projector.open) { overflow: hidden; }
+  /* Clip the retracted projector so only its pull tab adds to the scroll range. */
+  .room-stack {
+    position: relative;
+    overflow: clip;
+    min-height: 100%;
+    padding-bottom: var(--leader);
   }
   .projection-frame {
     inset: 0 auto 0 50%;

@@ -1,6 +1,6 @@
 import {
   BufferGeometry, Float32BufferAttribute, Matrix4, Mesh, MeshBasicMaterial, NoToneMapping,
-  OrthographicCamera, Scene, ShaderMaterial, SRGBColorSpace, Texture, WebGLRenderer,
+  OrthographicCamera, Quaternion, Scene, ShaderMaterial, SRGBColorSpace, Texture, Vector3, WebGLRenderer,
   type Material, type Object3D, type PerspectiveCamera, type Vector2,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -48,6 +48,29 @@ function background(images: ProjectionImageUniforms) {
 const landmarks = [
   'NAV_wall_clock', 'NAV_calendar', 'NAV_clipboard', 'NAV_computer_screen', 'NAV_mail', 'NAV_radio',
 ];
+
+// Match the baked shade rotation for picking, occlusion and hover highlights.
+// The hinge, shade rim and table target are in glTF world coordinates.
+function aimDeskLamp(root: Object3D) {
+  const lamp = root.getObjectByName('NAV_desk_lamp');
+  if (!lamp) return;
+  const hinge = new Vector3(-0.633, 1.248, -0.666);
+  const rim = new Vector3(-0.618, 1.144, -0.620);
+  const target = new Vector3(0, 0.744, -0.44);
+  const rotation = new Quaternion().setFromUnitVectors(
+    rim.sub(hinge).normalize(), target.sub(hinge).normalize(),
+  );
+  const turn = new Matrix4().makeTranslation(hinge)
+    .multiply(new Matrix4().makeRotationFromQuaternion(rotation))
+    .multiply(new Matrix4().makeTranslation(hinge.negate()));
+  lamp.updateWorldMatrix(true, true);
+  for (const id of ['013', '023', '025', '037', '040', '041']) {
+    const part = lamp.getObjectByName('defaultMaterial' + id);
+    if (!part?.parent) continue;
+    const parent = part.parent.matrixWorld;
+    part.applyMatrix4(parent.clone().invert().multiply(turn).multiply(parent));
+  }
+}
 
 function landmarkMeshes(root: Object3D, material: Material) {
   const scene = new Scene();
@@ -205,6 +228,7 @@ export class ProjectionRoom {
       signal.throwIfAborted();
     }
     this.root = gltf.scene;
+    aimDeskLamp(this.root);
     this.depth = makeDepthLayer(this.root);
     this.clock = makeProjectionClock(this.root, this.lighting);
     this.calendar = makeProjectionCalendar(this.root, master, this.images);

@@ -72,6 +72,7 @@ export function bindCredits(signal: AbortSignal, onOpen: () => void) {
 
   function settle(value: boolean) {
     drag = null;
+    if (value && !open) projector.parentElement!.scrollIntoView({ block: 'end' });
     projector.classList.remove('dragging');
     projector.style.removeProperty('transform');
     projector.classList.toggle('open', value);

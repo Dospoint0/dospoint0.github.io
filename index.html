@@ -10,37 +10,39 @@
   </head>
   <body>
     <main id="app">
-      <div id="scene-shell">
-        <canvas
-          id="room"
-          aria-label="{{page.canvas}}"
-        ></canvas>
-        <header>
-          <h1>{{page.heading}}<span>{{page.byline}}</span></h1>
-          <div class="room-controls">
-            <button id="legend" aria-pressed="true" aria-controls="markers">{{page.legend}}</button>
-            <button id="room-menu" aria-label="{{menu.title}}" title="{{menu.title}}" aria-haspopup="dialog"
-              aria-controls="directory" aria-expanded="false"><span aria-hidden="true"></span></button>
-          </div>
-        </header>
-        <nav id="markers" aria-label="{{page.objects}}"></nav>
-        <div id="display" class="bunker-screen" hidden></div>
-        <footer>
-          <span id="caption" role="status">{{page.opening}}</span
-          >
-          <button id="read-note" hidden>{{page.read}}</button
-          ><a id="scene-destination" target="_blank" rel="noopener noreferrer" hidden></a
-          ><button id="home" hidden>{{page.back}}</button>
-        </footer>
-      </div>
-      <section id="projector" aria-label="{{credits.label}}">
-        <button id="credits-pull" type="button" aria-expanded="false" aria-controls="credits-screen"
-          title="{{credits.open}}">{{credits.title}}</button>
-        <div id="credits-screen" inert>
-          <div id="credits-reel" tabindex="0" aria-label="{{credits.scroll}}" role="region"></div>
-          <div class="projector-case"><button id="credits-play" type="button">{{credits.pause}}</button></div>
+      <div class="room-stack">
+        <div id="scene-shell">
+          <canvas
+            id="room"
+            aria-label="{{page.canvas}}"
+          ></canvas>
+          <header>
+            <h1>{{page.heading}}<span>{{page.byline}}</span></h1>
+            <div class="room-controls">
+              <button id="legend" aria-pressed="true" aria-controls="markers">{{page.legend}}</button>
+              <button id="room-menu" aria-label="{{menu.title}}" title="{{menu.title}}" aria-haspopup="dialog"
+                aria-controls="directory" aria-expanded="false"><span aria-hidden="true"></span></button>
+            </div>
+          </header>
+          <nav id="markers" aria-label="{{page.objects}}"></nav>
+          <div id="display" class="bunker-screen" hidden></div>
+          <footer>
+            <span id="caption" role="status">{{page.opening}}</span
+            >
+            <button id="read-note" hidden>{{page.read}}</button
+            ><a id="scene-destination" target="_blank" rel="noopener noreferrer" hidden></a
+            ><button id="home" hidden>{{page.back}}</button>
+          </footer>
         </div>
-      </section>
+        <section id="projector" aria-label="{{credits.label}}">
+          <button id="credits-pull" type="button" aria-expanded="false" aria-controls="credits-screen"
+            title="{{credits.open}}">{{credits.title}}</button>
+          <div id="credits-screen" inert>
+            <div id="credits-reel" tabindex="0" aria-label="{{credits.scroll}}" role="region"></div>
+            <div class="projector-case"><button id="credits-play" type="button">{{credits.pause}}</button></div>
+          </div>
+        </section>
+      </div>
       <dialog id="directory" aria-labelledby="menu-title">
         <div class="heading">
           <h2 id="menu-title">{{menu.title}}</h2>

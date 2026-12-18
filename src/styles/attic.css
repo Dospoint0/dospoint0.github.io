@@ -19,6 +19,7 @@ body {
   display: none !important;
 }
 #app {
+  --leader: max(44px, calc(36px + env(safe-area-inset-bottom)));
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -412,7 +413,6 @@ h2 {
 /* 35 mm film artwork by Nevit Dilmen, CC BY-SA 3.0. See CREDITS.md. */
 #projector {
   --film: url('./film-strip.svg?inline');
-  --leader: max(44px, calc(36px + env(safe-area-inset-bottom)));
 }
 #credits-pull {
   position: absolute;

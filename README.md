@@ -86,7 +86,7 @@ Local recovery refs `refs/checkpoints/pre-projection/{base,index,worktree}` pres
 
 Edit the site copy in [src/config/site.json](src/config/site.json) and rebuild. The controller uses `controls`, scene labels use `objects`, and the résumé text and bio use Markdown lines in `documents`. The printed résumé image and download come from the PDF. The projector reads `credits`.
 
-On portrait phones the room sits above the eight controller buttons. Each object button triggers the same action as tapping its object. **Back** or Escape returns to the room. Drag the **Credits** tab up or double-click it to open the projector.
+On portrait phones the room sits above the eight controller buttons. The controller keeps its rendered proportions. Scroll down to reach Credits on shorter screens. Each object button triggers the same action as tapping its object. **Back** or Escape returns to the room. Tap the **Credits** tab or drag it up to open the projector.
 
 Interactive objects also glint now and then: a soft white diagonal band with a thin trailing streak (`src/projection/shimmer.ts`). At home, glints skip the hovered object and rotate between objects with random 3–7 s gaps and 1.25–1.75 s sweeps. In a close-up, only the selected object glints, with faster 0.6–0.85 s sweeps and 0.7–1.15 s gaps. Glints pause during camera travel and while the room menu, dossier, or letter is open, and are disabled for reduced motion. With `?debug` on the dev server, `__shimmer.trigger('NAV_radio')` plays one on demand.
 

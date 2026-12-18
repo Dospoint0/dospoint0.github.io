@@ -334,7 +334,10 @@ try {
   const layout = await page(`const rect = selector => el(selector).getBoundingClientRect();
     const scene=rect('.portfolio-room-viewport'), header=rect('#scene-shell > header'), footer=rect('#scene-shell > footer');
     const panel=rect('.phone-panel-slot'), keys=[...document.querySelectorAll('.portfolio-console button')];
-    return { cropped:rect('#room').width > scene.width*1.65, separated:scene.top<=1 && Math.abs(scene.bottom-panel.top)<=1 && Math.abs(panel.bottom-rect('#credits-pull').top)<=1,
+    const model=rect('.portfolio-console'), credits=rect('#credits-pull');
+    return { proportional:Math.abs(model.width/model.height-972/1260)<.001,
+      scrollable:Math.abs(el('#app').scrollHeight-credits.bottom)<=1,
+      cropped:rect('#room').width > scene.width*1.65, separated:scene.top<=1 && Math.abs(scene.bottom-panel.top)<=1 && Math.abs(panel.bottom-credits.top)<=1,
       keys:keys.length===8 && keys.every(k=>k.getBoundingClientRect().height>=44),
       clean:!header.width && !footer.width && !rect('#markers').width,
       guide:el('.relay-screen').children.length===16 };`);
